@@ -29,7 +29,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PACK = pathlib.Path.home() / 'Downloads/Poly_Phonics_Font_Pack'
 DEFAULT_FONT = PACK / '05_Report_Font(기본,전체사용)/report_bd.otf'
 ASC, DESC = 742, 258                                    # the font's typo ascender / descender: one box for every word
-EXTRUDE = 75                                            # depth of the letters' 3D side (font units, 1000 = 1 em)
+EXTRUDE = 0                                             # depth of a 3D side (font units); 0 = flat letters (user 2026-12-08
+                                                        # "글자에 3d 느낌 주지마") — was 75
 INSET = 6                                               # the side stays this far inside the face's outline
 
 
@@ -129,10 +130,10 @@ def main():
             d = pen.getCommands()
             ch = w[info.cluster] if info.cluster < len(w) else ''
             if d:
-                paths.append((ch, side_path(gs, name, x + pos.x_offset), d))
+                paths.append((ch, side_path(gs, name, x + pos.x_offset) if EXTRUDE else '', d))
             x += pos.x_advance
         pad = 40
-        body = '\n'.join(f'<g data-ch="{ch}"><path class="x" fill-rule="evenodd" d="{xd}"/><path class="f" d="{d}"/></g>'
+        body = '\n'.join(f'<g data-ch="{ch}">' + (f'<path class="x" fill-rule="evenodd" d="{xd}"/>' if xd else '') + f'<path class="f" d="{d}"/></g>'
                          for ch, xd, d in paths)
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-pad} {-ASC} {x + 2 * pad} {ASC + DESC + EXTRUDE}" '
                f'data-word="{w}" data-font="Report Bold">\n{body}\n</svg>\n')

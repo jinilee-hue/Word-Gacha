@@ -113,9 +113,8 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
   text-shadow: 0 calc(.012 * var(--cw)) 0 var(--d), 0 calc(.022 * var(--cw)) 0 var(--d), 0 calc(.03 * var(--cw)) calc(.03 * var(--cw)) rgba(70, 30, 110, .3);
   opacity: 0; transform: translateY(40%) scale(.3); }
 #card .word.show span { animation: letterIn .5s cubic-bezier(.3, 1.6, .5, 1) forwards; animation-delay: calc(var(--i) * 70ms); }
-/* FPR basic font (Report Bold) as per-word SVG (main.js wordMarkup): colour face over its darker 3D side, soft shadow */
-#card .word.svg svg { display: block; height: calc(var(--cw) * .4); width: auto; max-width: 92%; overflow: visible; stroke: none;
-  filter: drop-shadow(0 calc(.03 * var(--cw)) calc(.03 * var(--cw)) rgba(70, 30, 110, .3)); }
+/* FPR basic font (Report Bold) as per-word SVG (main.js wordMarkup): flat letters, no 3D side or shadow (user 2026-12-08) */
+#card .word.svg svg { display: block; height: calc(var(--cw) * .37); width: auto; max-width: 92%; overflow: visible; stroke: none; }
 #card .word.svg .l { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; transform: translateY(40%) scale(.3); }
 #card .word.svg.show .l { animation: letterIn .5s cubic-bezier(.3, 1.6, .5, 1) forwards; animation-delay: calc(var(--i) * 70ms); }
 #card .word.svg .x { fill: var(--d); }

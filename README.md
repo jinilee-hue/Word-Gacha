@@ -18,7 +18,8 @@ QA용: `?nointro`(인트로 건너뜀), `?debug`(`window.WG`), `?ts=N`(느린 �
    브라우저가 첫 터치 전 소리를 막으면 인트로는 소리 없이 진행되고 첫 터치부터 소리가 난다(막힌 동안 효과음은 쌓아 두지 않음).
    인트로 중에는 게임 조작이 막히고 SKIP(오른쪽 아래)·☰·🔊만 동작.
 2. START → 공만 굴러감(로고 70 %로 작아짐) → **노란 다이얼을 돌리면**(드래그·탭) 캡슐이 나와 바로 열림(빛 효과).
-3. 화면 **가운데** 단어 카드: 그림 + 단어 음성 1회 → 단어 글자 + 음성 1회. 카드 오른쪽 위 🔊 다시 듣기 · ↻ 다음 단어.
+3. 화면 **가운데** 단어 카드: 그림 + 단어 음성 1회 → 단어 글자 + 음성 1회. 카드 오른쪽 위 🔊 다시 듣기 · → 다음 단어.
+   글자 색: 그 레슨의 음가 글자만 포인트 색(분홍), 나머지는 한 색(남색). 이중자 속 글자(teeth의 th)는 포인트에서 뺌.
 4. X: 카드에서 → 다이얼 화면(다음 단어, 돌리기만 하면 됨) · 다이얼 화면에서 → 인트로 다시. ◀ ▶ = 이전·다음 단어.
 5. 상단 오른쪽: ☰(Lessons | Words 한 패널, Wake the Capybara 방식) · 🔊(배경음악) · X.
 
@@ -26,7 +27,7 @@ QA용: `?nointro`(인트로 건너뜀), `?debug`(`window.WG`), `?ts=N`(느린 �
 | 도구 | 내용 |
 |---|---|
 | `tools/build_words.py` | 단어 = 기획서 구글시트 "FPR K L1-L10 Target Words"(131개, 시트 순서) → `js/words.js`, 그림·음성. 시트 링크는 공개 저장소에 넣지 않음: `data/sheet_url.txt`(git 제외) 또는 `WG_SHEET_URL` |
-| `tools/build_word_svg.py` | 카드 글자 = FPR 기본 폰트 **Report Bold**(FPR 전용 서체 사용 가이드). Report는 상용 라이선스라 폰트 파일은 넣지 않고 단어마다 SVG로 만든다(글자별 면 + 매끈한 입체 옆면) → `assets/word-svg/` |
+| `tools/build_word_svg.py` | 카드 글자 = FPR 기본 폰트 **Report Bold**(FPR 전용 서체 사용 가이드). Report는 상용 라이선스라 폰트 파일은 넣지 않고 단어마다 SVG로 만든다(글자별 평면 도형, 입체·그림자 없음 — 사용자 2026-12-08) → `assets/word-svg/` |
 | `tools/build_voice.py` | 몬스터 대사(phonics 공통 튜터 목소리) → `assets/voice/`, `js/voice-lines.js` |
 | `tools/make_bgm.py` | 배경음악(스카, F 156 BPM, 다른 게임과 다른 곡) → `assets/audio/bgm.mp3` |
 

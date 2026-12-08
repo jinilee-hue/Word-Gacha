@@ -127,7 +127,6 @@ startBtn.innerHTML = '<img src="assets/img/btn_start.webp" alt="" draggable="fal
     tw.appendChild(e);
   });
 }
-const WORD_COLS = [['#ff6fae', '#e0468a'], ['#ffbf2e', '#e09310'], ['#3fb0f7', '#1f86cf'], ['#5fcf63', '#38a83f'], ['#a67bff', '#7d52e0'], ['#ff8a4a', '#e0662a']];
 
 function setPanel(on) {                    // PAGE 1 pieces
   for (const e of [logo, startBtn, prevBtn, nextBtn]) e.classList.toggle('hide', !on);
@@ -381,11 +380,32 @@ function wordSvg(word) {
   }
   return wordSvgReq.get(word);
 }
+// colours (user 2026-12-08 "배우는 음가에만 포인트 컬러주고 나머지는 한가지 색으로 통일"): the letters that make the lesson's
+// sound in the point colour, every other letter in one colour. The sound = the lesson's letter ("Mm" → m, "Short a" → a), but
+// not where it is part of a digraph (teeth: the t of "th") nor, for a short vowel, in a vowel team / r-controlled / magic e.
+const POINT = ['#ff4f8b', '#d6346c'], REST = ['#4a55a8', '#323b80'];
+const DIGRAPHS = ['th', 'sh', 'ch', 'ph', 'wh', 'ng', 'ck'];
+const soundOf = (les) => (les.name.startsWith('Short') ? les.name.slice(-1) : les.name[1]).toLowerCase();
+function pointMask(word, t) {
+  const s = word.toLowerCase(), short = 'aeiou'.includes(t);
+  return [...s].map((ch, i) => {
+    if (ch !== t) return false;
+    const nx = s[i + 1] || '', pv = s[i - 1] || '';
+    if (DIGRAPHS.includes(ch + nx) || DIGRAPHS.includes(pv + ch)) return false;
+    if (short && (/[aeiouyrw]/.test(nx) || (i + 3 === s.length && s[i + 2] === 'e' && !/[aeiou]/.test(nx)))) return false;
+    return true;
+  });
+}
+const letterStyle = (on, i) => { const [c, d] = on ? POINT : REST; return `--c:${c};--d:${d};--i:${i}`; };
 function wordMarkup(word, src) {
   const svg = new DOMParser().parseFromString(src, 'image/svg+xml').documentElement;
+  const mask = pointMask(word, soundOf(lesson())), chars = [...word.toLowerCase()];
+  let j = 0;
   const letters = [...svg.querySelectorAll('g')].map((g, i) => {
-    const [c, d] = WORD_COLS[i % WORD_COLS.length];
-    return `<g class="l" style="--c:${c};--d:${d};--i:${i}">${g.innerHTML}</g>`;
+    const ch = (g.getAttribute('data-ch') || '').toLowerCase();
+    while (j < chars.length && chars[j] !== ch) j++;          // glyph → its letter in the word (spaces have no glyph)
+    const on = j < chars.length && mask[j]; j++;
+    return `<g class="l" style="${letterStyle(on, i)}">${g.innerHTML}</g>`;
   }).join('');
   return `<svg viewBox="${svg.getAttribute('viewBox')}" role="img" aria-label="${word}">${letters}</svg>`;
 }
@@ -402,10 +422,9 @@ function showCard(w, from) {
   const fit = min(1, 6.2 / max(3, text.length));
   cardWord.style.setProperty('--wf', `calc(var(--cw) * ${(0.27 * fit).toFixed(3)})`);
   // FPR basic font (Report Bold) as per-word SVG — tools/build_word_svg.py; the old text letters only if the SVG is missing
-  const html = (svg) => svg ? wordMarkup(text, svg) : [...text].map((ch, i) => {
-    const [c, d] = WORD_COLS[i % WORD_COLS.length];
-    return `<span style="--c:${c};--d:${d};--i:${i}">${ch === ' ' ? '&nbsp;' : ch}</span>`;
-  }).join('');
+  const mask = pointMask(text, soundOf(lesson()));
+  const html = (svg) => svg ? wordMarkup(text, svg) : [...text].map((ch, i) =>
+    `<span style="${letterStyle(mask[i], i)}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
   const cached = wordSvgText.get(text);
   cardWord.classList.toggle('svg', cached !== null);
   cardWord.innerHTML = cached !== undefined ? html(cached) : '';
