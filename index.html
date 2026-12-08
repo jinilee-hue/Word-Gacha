@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Word Gacha</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="assets/fonts/Baloo2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+  { "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="mon" aria-hidden="true"></canvas>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <!-- title over the globe (PAGE 1) -->
+  <!-- the logo = the user's Downloads/Word Gacha_logo1.png (picked over logo2, 2026-12-08) -->
+  <div id="logo"><img src="assets/img/logo.webp" alt="Word Gacha"></div>
+  <button id="startBtn" class="start" aria-label="Start the gacha">START</button>
+  <button id="prevBtn" class="arrow prev" aria-label="Previous word">
+    <svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+  </button>
+  <button id="nextBtn" class="arrow next" aria-label="Next word">
+    <svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+  </button>
+  <img id="hand" src="assets/img/hand.webp" alt="" aria-hidden="true">
+  <!-- the yellow knob: a touch area over it (turn it round, or tap) + the hand showing how -->
+  <div id="knobHit" role="button" aria-label="Turn the knob"></div>
+  <div id="knobHand" aria-hidden="true"><img src="assets/img/hand.webp" alt=""></div>
+
+  <div id="dim" aria-hidden="true"></div>
+  <!-- word card (PAGE 2) -->
+  <div id="card" aria-live="polite">
+    <div class="halo"></div>
+    <div class="twinkles"></div>
+    <div class="face">
+      <div class="pic"><img alt=""></div>
+      <div class="word"></div>
+      <!-- next word, next to replay (user 2026-12-08 "다시 듣기와 함께") -->
+      <button class="redo" aria-label="Next word">
+        <svg viewBox="0 0 24 24"><path d="M9 14 4.5 9.5 9 5"/><path d="M4.8 9.5H14a5.5 5.5 0 0 1 0 11h-3"/></svg>
+      </button>
+      <button class="spk" aria-label="Play the word again">
+        <svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>
+      </button>
+    </div>
+  </div>
+  <button id="backBtn" aria-label="Back to the gacha machine">
+    <svg viewBox="0 0 24 24"><path d="M9 14 4.5 9.5 9 5"/><path d="M4.8 9.5H14a5.5 5.5 0 0 1 0 11h-3"/></svg>
+  </button>
+
+  <!-- top bar (right): ☰ = Lessons | Words in one panel, like Wake the Capybara · X exit -->
+  <nav class="top">
+    <button class="round" id="btnNav" aria-label="Lessons and words" aria-haspopup="dialog" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
+    </button>
+    <button class="round" id="btnSound" aria-label="Music" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><path class="spk-body" d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="spk-wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="spk-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+    <button class="round" id="exitBtn" aria-label="Exit">
+      <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>
+    </button>
+    <div id="navPanel" role="dialog" aria-label="Lessons and words">
+      <div class="nav-tabs" role="tablist">
+        <button data-tab="lessons" role="tab"><svg viewBox="0 0 24 24"><path d="M4 5.5c2.6-.9 5.3-.6 8 1v12.5c-2.7-1.6-5.4-1.9-8-1z"/><path d="M20 5.5c-2.6-.9-5.3-.6-8 1v12.5c2.7-1.6 5.4-1.9 8-1z"/></svg>Lessons</button>
+        <button data-tab="words" role="tab"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.6"/><circle cx="12" cy="10" r="3"/><path d="M8.5 16.5h7"/></svg>Words</button>
+      </div>
+      <div id="navList"></div>
+    </div>
+  </nav>
+
+  <!-- intro plays on its own; SKIP jumps to START (user 2026-12-08: no ▶ gate, no language choice) -->
+  <button id="skipBtn" class="hide" aria-label="Skip"><span>SKIP</span></button>
+  <img id="demoHand" src="assets/img/hand.webp" alt="" aria-hidden="true">
+  <div id="loading"><div class="dots"><i></i><i></i><i></i></div></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

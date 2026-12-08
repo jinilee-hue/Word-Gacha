@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Monster check</title>
+<script type="importmap">{ "imports": { "three": "../vendor/three/build/three.module.min.js", "three/addons/": "../vendor/three/addons/" } }</script>
+<style>html,body{margin:0;height:100%;background:#b977ef;overflow:hidden}canvas{display:block;width:100%;height:100%}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// one pose of js/monster.js, front view, the game's light — ?pose=idle|clap|cheer|thumbs&t=seconds&yaw=rad
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildMonster } from '../js/monster.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(2); r.setSize(innerWidth, innerHeight, false);
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 0.96;
+r.shadowMap.enabled = true;
+const sc = new THREE.Scene(); sc.background = new THREE.Color('#b977ef');
+sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.7;
+sc.add(new THREE.HemisphereLight('#fff6ff', '#b07ee6', 1.0));
+const sun = new THREE.DirectionalLight('#fff4ea', 2.0); sun.position.set(-5, 10, 9); sun.castShadow = true; sc.add(sun);
+const fill = new THREE.DirectionalLight('#ffe9f6', 0.7); fill.position.set(7, 4, 6); sc.add(fill);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: '#f5c93a', roughness: 0.8 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
+const m = buildMonster(); sc.add(m.group); window.MON = m;
+m.play(q.get('pose') || 'thumbs');
+const T = parseFloat(q.get('t') || '1.2');
+for (let i = 0; i < T * 60; i++) m.update(1 / 60);
+m.pose.turn = m.target.turn = parseFloat(q.get('yaw') || '0'); m.update(0);
+const cam = new THREE.PerspectiveCamera(22, innerWidth / innerHeight, 0.1, 100);
+const cy = parseFloat(q.get('cy') || '1.15'), cd = parseFloat(q.get('dist') || '8.2');
+cam.position.set(0, cy + 0.1, cd); cam.lookAt(0, cy, 0);
+r.render(sc, cam); window.RENDER = () => r.render(sc, cam); window.READY = true;
+</script></body></html>
