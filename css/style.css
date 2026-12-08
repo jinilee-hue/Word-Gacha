@@ -104,11 +104,11 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
   box-shadow: inset 0 calc(-.01 * var(--cw)) 0 #eee5f7, 0 calc(.022 * var(--cw)) 0 #d9c7ef,
     0 calc(.07 * var(--cw)) calc(.14 * var(--cw)) rgba(80, 30, 130, .28);
   cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: calc(.08 * var(--cw)) calc(.08 * var(--cw)) calc(.05 * var(--cw)); }
-#card .pic { width: 100%; flex: 0 0 62%; min-height: 0; border-radius: calc(.06 * var(--cw)); display: flex; align-items: center; justify-content: center; }
+#card .pic { width: 100%; flex: 0 0 52%; min-height: 0; border-radius: calc(.06 * var(--cw)); display: flex; align-items: center; justify-content: center; }
 #card .pic img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: calc(.05 * var(--cw)); }
 #card .pic.nopic { background: #f4eefc; box-shadow: inset 0 0 0 calc(.012 * var(--cw)) #e6dcf5; }
 #card .pic.nopic img { visibility: hidden; }
-#card .word { flex: 1; display: flex; align-items: center; justify-content: center; font-weight: 800; white-space: nowrap; font-size: var(--wf); line-height: 1; padding-top: calc(.04 * var(--cw)); }
+#card .word { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; white-space: nowrap; font-size: var(--wf); line-height: 1; }
 #card .word span { display: inline-block; color: var(--c); paint-order: stroke fill; -webkit-text-stroke: calc(.018 * var(--cw)) #fff;
   text-shadow: 0 calc(.012 * var(--cw)) 0 var(--d), 0 calc(.022 * var(--cw)) 0 var(--d), 0 calc(.03 * var(--cw)) calc(.03 * var(--cw)) rgba(70, 30, 110, .3);
   opacity: 0; transform: translateY(40%) scale(.3); }
@@ -120,7 +120,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 #card .word.svg .x { fill: var(--d); }
 #card .word.svg .f { fill: var(--c); }
 @keyframes letterIn { to { opacity: 1; transform: none; } }
-#card .spk { position: absolute; right: calc(-.04 * var(--cw)); top: calc(-.04 * var(--cw)); width: calc(.2 * var(--cw)); height: calc(.2 * var(--cw)); border-radius: 50%;
+#card .spk { position: relative; flex: 0 0 auto; margin-top: calc(.03 * var(--cw)); width: calc(.15 * var(--cw)); height: calc(.15 * var(--cw)); border-radius: 50%;
   background: radial-gradient(100% 100% at 40% 25%, #ffb072, #ff8a3d 55%, #f0701f); color: #fff; display: grid; place-items: center;
   box-shadow: inset 0 calc(.008 * var(--cw)) 0 rgba(255, 255, 255, .5), 0 calc(.016 * var(--cw)) 0 #d55a15, 0 calc(.03 * var(--cw)) calc(.04 * var(--cw)) rgba(140, 50, 20, .35);
   transition: scale .12s, opacity .3s; }
@@ -128,13 +128,17 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 #card .spk svg path:first-child { fill: #fff; }
 #card .spk:active { scale: .9; }
 #card .spk.off { opacity: 0; pointer-events: none; }
-#card .redo { position: absolute; right: calc(.19 * var(--cw)); top: calc(-.04 * var(--cw)); width: calc(.2 * var(--cw)); height: calc(.2 * var(--cw)); border-radius: 50%;
-  background: radial-gradient(100% 100% at 40% 25%, #c29bff, #9b6cf6 55%, #8350ea); color: #fff; display: grid; place-items: center;
+/* ◀ ▶ outside the card, either side, centred on it (user 2026-12-08); same purple jelly as the old in-card button */
+.cardnav { position: absolute; z-index: 11; top: calc(var(--cy) - var(--ch) * .2);   /* level with the picture, clear of the monster */
+  width: calc(.19 * var(--cw)); height: calc(.19 * var(--cw)); margin-top: calc(-.095 * var(--cw));
+  border-radius: 50%; background: radial-gradient(100% 100% at 40% 25%, #c29bff, #9b6cf6 55%, #8350ea); color: #fff; display: grid; place-items: center;
   box-shadow: inset 0 calc(.008 * var(--cw)) 0 rgba(255, 255, 255, .45), 0 calc(.016 * var(--cw)) 0 #6638c9, 0 calc(.03 * var(--cw)) calc(.04 * var(--cw)) rgba(70, 20, 140, .35);
   transition: scale .12s, opacity .3s; }
-#card .redo svg { width: 54%; height: 54%; stroke-width: 2.8; }
-#card .redo:active { scale: .9; }
-#card .redo.off { opacity: 0; pointer-events: none; }
+.cardnav svg { width: 52%; height: 52%; stroke-width: 3.2; }   /* < > chevrons (user 2026-12-08) */
+.cardnav:active { scale: .9; }
+.cardnav.off { opacity: 0; pointer-events: none; }
+#cardPrev { left: calc(var(--cx) - var(--cw) / 2 - .29 * var(--cw)); }
+#cardNext { left: calc(var(--cx) + var(--cw) / 2 + .1 * var(--cw)); }
 .pulse { animation: pulseBig .62s cubic-bezier(.3, 1.5, .5, 1); }
 @keyframes pulseBig { 35% { scale: 1.12; } 100% { scale: 1; } }
 #card .halo { position: absolute; inset: -22% -30%; border-radius: 50%; pointer-events: none;

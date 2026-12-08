@@ -45,7 +45,7 @@ const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 120);
 
 let stage, machine, monster, fx, confetti;
 const MACHINE_AT = new THREE.Vector3(0, STAGE_Y, -0.3);
-const MON = { home: new THREE.Vector3(-2.2, STAGE_Y, 0.45), card: new THREE.Vector3(-1.5, STAGE_Y, 1.1), scale: 0.72 };   // further back = higher on screen (user 2026-12-08)   // smaller (user 2026-12-08)
+const MON = { home: new THREE.Vector3(-2.2, STAGE_Y, 0.45), card: new THREE.Vector3(-2.25, STAGE_Y, 1.0), scale: 0.72 };   // further back = higher on screen (user 2026-12-08)   // smaller (user 2026-12-08)
 const monPos = MON.home.clone();
 let monHop = 0, talking = false;
 const CAP_LOCAL = new THREE.Vector3(2.95, 0, 1.6);       // where the capsule stops (machine-local, y set from CR)
@@ -115,7 +115,16 @@ function updateAnchors() {
 // ── HUD ──
 const startBtn = $('#startBtn'), logo = $('#logo'), prevBtn = $('#prevBtn'), nextBtn = $('#nextBtn'), hand = $('#hand');
 const card = $('#card'), cardPic = card.querySelector('.pic'), cardImg = card.querySelector('.pic img'), cardWord = card.querySelector('.word');
-const spk = card.querySelector('.spk'), redo = card.querySelector('.redo'), backBtn = $('#backBtn'), dim = $('#dim');
+const spk = card.querySelector('.spk'), backBtn = $('#backBtn'), dim = $('#dim');
+const cardPrev = $('#cardPrev'), cardNext = $('#cardNext');
+// cards seen this round (◀ walks back through them; a lesson / word pick or the START screen starts a new list)
+let hist = [], histPos = -1, shown = null;
+// card buttons: 🔊 in the card; ◀ (only when there is a card before this one) and ▶ outside it
+function cardBtns(on) {
+  spk.classList.toggle('off', !on);
+  cardNext.classList.toggle('off', !on);
+  cardPrev.classList.toggle('off', !(on && histPos > 0));
+}
 startBtn.innerHTML = '<img src="assets/img/btn_start.webp" alt="" draggable="false">';
 { // twinkles round the card
   const tw = card.querySelector('.twinkles');
@@ -227,7 +236,7 @@ function hardReset() {
   card.classList.remove('on');
   dim.classList.remove('on');
   backBtn.classList.add('hide');
-  spk.classList.add('off'); redo.classList.add('off');
+  cardBtns(false); hist = []; histPos = -1; shown = null;
   machine.capsule.visible = false;
   fx.beamOff();
   if (taken) { machine.returnBall(taken); taken = null; }
@@ -365,7 +374,7 @@ async function dispense(my) {
   pulse(cardWord);
   await A.say(w.w); if (my !== gen) return;
   state = 'cardIdle';
-  spk.classList.remove('off'); redo.classList.remove('off');
+  cardBtns(true);
 }
 
 // card words in the FPR basic font (user 2026-12-08 "FPR 전용 서체 사용 가이드 ... 기본폰트로"): Report Bold, delivered as one static
@@ -412,7 +421,7 @@ function wordMarkup(word, src) {
 
 function pulse(el) { el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
 
-function showCard(w, from) {
+function fillCard(w) {
   // a sheet word without a picture yet (did) keeps an empty picture frame
   cardPic.classList.toggle('nopic', w.pic === false);
   if (w.pic === false) cardImg.removeAttribute('src'); else cardImg.src = `assets/words/${encodeURIComponent(w.w)}.webp`;
@@ -430,7 +439,11 @@ function showCard(w, from) {
   cardWord.innerHTML = cached !== undefined ? html(cached) : '';
   if (cached === undefined) wordSvg(text).then((svg) => { if (cardWord.dataset.w === text) { cardWord.classList.toggle('svg', !!svg); cardWord.innerHTML = html(svg); } });
   cardWord.dataset.w = text;
-  spk.classList.add('off'); redo.classList.add('off');
+}
+function showCard(w, from) {
+  fillCard(w);
+  hist.push(w); histPos = hist.length - 1; shown = w;
+  cardBtns(false);
   card.getAnimations().forEach((a) => a.cancel());
   card.classList.add('on');
   dim.classList.add('on');
@@ -460,7 +473,7 @@ async function goBack() {
   A.stopVoice(); A.sfx.tap();
   hideCard();
   backBtn.classList.add('hide');
-  spk.classList.add('off'); redo.classList.add('off');
+  cardBtns(false); shown = null;
   fx.beamOff();
   tween(0.4, (k) => { const s = 1 - ease(k); machine.capTop.scale.setScalar(s); machine.capBot.scale.setScalar(s); })
     .then(() => { if (my === gen) machine.capsule.visible = false; });
@@ -485,9 +498,35 @@ async function goBack() {
 
 function replay() {
   if (state !== 'cardIdle') return;
-  const w = word();
+  const w = shown || word();
   pulse(cardPic); pulse(cardWord);
   A.say(w.w);
+}
+
+// ◀ (user 2026-12-08 "이전버튼은 이전에 본 단어카드가 나오면 되고"): the card seen before this one slides in from the
+// left with its picture and word together, the word said once. ▶ / X still go back to the machine for the next new word.
+async function showPrev() {
+  if (state !== 'cardIdle' || histPos <= 0) return;
+  const my = ++gen;
+  state = 'card';
+  A.stopVoice(); A.sfx.whoosh();
+  cardBtns(false);
+  const r = card.getBoundingClientRect();
+  card.getAnimations().forEach((a) => a.cancel());
+  const out = card.animate([{ transform: 'rotate(-1.5deg)', opacity: 1 }, { transform: `translate(${0.55 * r.width}px, 0) rotate(7deg)`, opacity: 0 }],
+    { duration: 220 * TS, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
+  await out.finished.catch(() => {}); if (my !== gen) return;
+  histPos--; shown = hist[histPos];
+  fillCard(shown);
+  cardWord.classList.add('show');
+  card.getAnimations().forEach((a) => a.cancel());
+  card.animate([{ transform: `translate(${-0.55 * r.width}px, 0) rotate(-8deg)`, opacity: 0 }, { transform: 'translate(0, 0) rotate(-1.5deg)', opacity: 1 }],
+    { duration: 380 * TS, easing: 'cubic-bezier(.22,.85,.3,1)', fill: 'forwards' });
+  await sleep(450); if (my !== gen) return;
+  pulse(cardPic);
+  await A.say(shown.w); if (my !== gen) return;
+  state = 'cardIdle';
+  cardBtns(true);
 }
 
 // ── intro (user 2026-12-08): the monster explains the game while a hand plays one round, START comes at the end.
@@ -542,7 +581,7 @@ async function playIntro() {
   await new Promise((res) => { const w = () => (!live() || state === 'cardIdle' ? res() : setTimeout(w, 100)); w(); });
   introHook = null; if (!live()) return;
   // 5) Back → next word
-  const bp = rectC(redo);
+  const bp = rectC(cardNext);
   handTo({ x: bp.x - 120, y: bp.y - 140 }, 0.01); await sleep(30);
   handTo(bp, 0.7);
   monster.cheer();
@@ -578,7 +617,8 @@ nextBtn.addEventListener('click', () => { if (!introRunning) step(1); });
 backBtn.addEventListener('click', () => goBack());
 card.querySelector('.face').addEventListener('click', () => { if (!introRunning) replay(); });
 spk.addEventListener('click', (e) => { e.stopPropagation(); if (!introRunning) replay(); });
-redo.addEventListener('click', (e) => { e.stopPropagation(); if (!introRunning) goBack(); });
+cardNext.addEventListener('click', (e) => { e.stopPropagation(); if (!introRunning) goBack(); });
+cardPrev.addEventListener('click', (e) => { e.stopPropagation(); if (!introRunning) showPrev(); });
 // X (user 2026-12-08): with a card up it closes the card → the machine (next word, turn the knob again);
 // at the machine it plays the intro again (which ends on START). During the intro the intro drives it (SKIP is there).
 $('#exitBtn').addEventListener('click', () => {
@@ -601,8 +641,8 @@ window.addEventListener('keydown', (e) => {
   if (introRunning) { if (e.key === 'Escape' && navOpen) closeNav(); return; }
   if (e.key === 'Escape') { if (navOpen) closeNav(); else goBack(); }
   else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (state === 'ready') arm(); else if (state === 'armed') turnKnob(0); else if (state === 'cardIdle') replay(); }
-  else if (e.key === 'ArrowLeft') step(-1);
-  else if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'ArrowLeft') { if (state === 'cardIdle') showPrev(); else step(-1); }
+  else if (e.key === 'ArrowRight') { if (state === 'cardIdle') goBack(); else step(1); }
   else if (e.key === 'Backspace') goBack();
 });
 window.addEventListener('resize', layout);
@@ -702,7 +742,7 @@ async function boot() {
   A.preload(lesson().words.map((w) => w.w));
   lesson().words.forEach((w) => wordSvg(w.w));
   backBtn.classList.add('hide');
-  spk.classList.add('off'); redo.classList.add('off');
+  cardBtns(false);
   renderer.compile(scene, camera);
   state = 'gate';
   startBtn.classList.add('hide');

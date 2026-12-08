@@ -39,16 +39,20 @@
     <div class="twinkles"></div>
     <div class="face">
       <div class="pic"><img alt=""></div>
-      <div class="word"></div>
-      <!-- next word, next to replay (user 2026-12-08 "다시 듣기와 함께"); a NEXT arrow — the curved one read as "back" -->
-      <button class="redo" aria-label="Next word">
-        <svg viewBox="0 0 24 24"><path d="M5 12h13.5"/><path d="M13 6.5 18.5 12 13 17.5"/></svg>
-      </button>
+      <!-- replay between the picture and the word (user 2026-12-08) -->
       <button class="spk" aria-label="Play the word again">
         <svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>
       </button>
+      <div class="word"></div>
     </div>
   </div>
+  <!-- outside the card, either side (user 2026-12-08): ◀ = the card seen before this one, ▶ = back to the machine to turn again -->
+  <button id="cardPrev" class="cardnav off" aria-label="The word before">
+    <svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+  </button>
+  <button id="cardNext" class="cardnav off" aria-label="Next: turn the gacha again">
+    <svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+  </button>
   <button id="backBtn" aria-label="Back to the gacha machine">
     <svg viewBox="0 0 24 24"><path d="M9 14 4.5 9.5 9 5"/><path d="M4.8 9.5H14a5.5 5.5 0 0 1 0 11h-3"/></svg>
   </button>
