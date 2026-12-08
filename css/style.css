@@ -129,7 +129,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 #card .spk:active { scale: .9; }
 #card .spk.off { opacity: 0; pointer-events: none; }
 /* ◀ ▶ outside the card, either side, centred on it (user 2026-12-08); same purple jelly as the old in-card button */
-.cardnav { position: absolute; z-index: 11; top: calc(var(--cy) - var(--ch) * .2);   /* level with the picture, clear of the monster */
+.cardnav { position: absolute; z-index: 11; top: calc(var(--cy) - var(--ch) * .1);   /* a little above the middle, clear of the monster */
   width: calc(.19 * var(--cw)); height: calc(.19 * var(--cw)); margin-top: calc(-.095 * var(--cw));
   border-radius: 50%; background: radial-gradient(100% 100% at 40% 25%, #c29bff, #9b6cf6 55%, #8350ea); color: #fff; display: grid; place-items: center;
   box-shadow: inset 0 calc(.008 * var(--cw)) 0 rgba(255, 255, 255, .45), 0 calc(.016 * var(--cw)) 0 #6638c9, 0 calc(.03 * var(--cw)) calc(.04 * var(--cw)) rgba(70, 20, 140, .35);
@@ -137,8 +137,9 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 .cardnav svg { width: 52%; height: 52%; stroke-width: 3.2; }   /* < > chevrons (user 2026-12-08) */
 .cardnav:active { scale: .9; }
 .cardnav.off { opacity: 0; pointer-events: none; }
-#cardPrev { left: calc(var(--cx) - var(--cw) / 2 - .29 * var(--cw)); }
-#cardNext { left: calc(var(--cx) + var(--cw) / 2 + .1 * var(--cw)); }
+/* overlapping the card's edges a little (user 2026-12-08 "흰색 카드랑 조금씩 겹치고") */
+#cardPrev { left: calc(var(--cx) - var(--cw) / 2 - .14 * var(--cw)); }
+#cardNext { left: calc(var(--cx) + var(--cw) / 2 - .05 * var(--cw)); }
 .pulse { animation: pulseBig .62s cubic-bezier(.3, 1.5, .5, 1); }
 @keyframes pulseBig { 35% { scale: 1.12; } 100% { scale: 1; } }
 #card .halo { position: absolute; inset: -22% -30%; border-radius: 50%; pointer-events: none;
