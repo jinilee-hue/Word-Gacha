@@ -260,7 +260,7 @@ function step(d) {
   const n = lesson().words.length;
   wi = (wi + d + n) % n;
   updateCounter();
-  machine.jiggle();
+  machine.swirl(d < 0 ? 1 : -1);                   // the balls go round the way of the arrow
 }
 
 let monFrom = new THREE.Vector3(), monTo = new THREE.Vector3(), monT = 1, monDur = 1, monHopH = 0.3;

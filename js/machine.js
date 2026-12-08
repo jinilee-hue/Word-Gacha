@@ -256,8 +256,10 @@ export function buildMachine(renderer) {
 
   // simple sphere physics in the globe
   const tmp = new THREE.Vector3(), ax = new THREE.Vector3(), q = new THREE.Quaternion();
-  let stir = 0, active = 0;
+  let stir = 0, active = 0, spinDir = 1, swirlT = 0;
   function step(dt) {
+    // ◀ ▶ (user 2026-12-08 "좌우버튼 눌러도 뭐 바뀌는게 없어서"): for a moment the balls go round that way, low and together
+    const sw = swirlT > 0, dir = sw ? spinDir : 1, spin = sw ? 10 : 7, jit = sw ? 4 : 9, lift = sw ? 0.3 : 1;
     const g = -9.8;
     for (const b of balls) {
       if (b.hidden) continue;
@@ -265,9 +267,9 @@ export function buildMachine(renderer) {
       if (stir > 0) {
         const p = b.m.position;
         // a swirling paddle: round the vertical axis + lift from below
-        b.v.x += (-p.z * 7 + (random() - 0.5) * 9) * dt * stir;
-        b.v.z += (p.x * 7 + (random() - 0.5) * 9) * dt * stir;
-        b.v.y += (16 + random() * 10) * dt * stir * smooth(GLOBE.y + 0.4, GLOBE.y - 0.6, p.y);
+        b.v.x += (-p.z * spin * dir + (random() - 0.5) * jit) * dt * stir;
+        b.v.z += (p.x * spin * dir + (random() - 0.5) * jit) * dt * stir;
+        b.v.y += (16 + random() * 10) * dt * stir * lift * smooth(GLOBE.y + 0.4, GLOBE.y - 0.6, p.y);
       }
       b.v.multiplyScalar(1 - 0.6 * dt);
       b.m.position.addScaledVector(b.v, dt);
@@ -410,6 +412,7 @@ export function buildMachine(renderer) {
   function update(t, dt) {
     if (hold > 0) { stir = max(stir, hold); active = max(active, 0.5); }   // START pressed: balls keep tumbling
     for (const k of [-1, 1]) { const ab = arrowBtns[k]; if (ab.t >= 0) { ab.t += dt; ab.m.position.z = -0.045 * sin(min(1, ab.t / 0.22) * PI); if (ab.t > 0.22) { ab.t = -1; ab.m.position.z = 0; } } }
+    swirlT = max(0, swirlT - dt);
     if (active > 0) {
       const sub = 3;
       for (let i = 0; i < sub; i++) step(min(dt, 1 / 30) / sub);
@@ -443,6 +446,8 @@ export function buildMachine(renderer) {
     pressArrow(side) { arrowBtns[side].t = 0; },
     arrowMeshes: () => [arrowBtns[-1].m, arrowBtns[1].m],
     jiggle() { stir = 0.35; active = max(active, 1.2); },
+    // dir +1 = the front balls run to the LEFT (◀), -1 = to the right (▶)
+    swirl(dir) { spinDir = dir; swirlT = 1.3; stir = max(stir, 0.95); active = max(active, 2.2); },
     // hide the lowest ball (it went down the chute); bring it back later
     takeBall() {
       let low = null;
