@@ -12,6 +12,7 @@ import { buildMonster } from './monster.js';
 import { buildFx, buildConfetti } from './fx.js';
 import * as A from './audio.js';
 import { LESSONS } from './words.js';
+import { POINTS } from './word-points.js';
 
 const $ = (s) => document.querySelector(s);
 const { min, max, sin, PI } = Math;
@@ -405,10 +406,16 @@ function pointMask(word, t) {
     return true;
   });
 }
+// the plan's sheet decides (user 2026-12-08 "여기 기준으로 단어들 포인트 컬러주는건 맞춰"): its red letters per lesson + word
+// (tools/build_points.py → js/word-points.js); the rule above only for a word the sheet does not have
+function maskFor(word) {
+  const red = POINTS[`${lesson().n}|${word}`];
+  return red ? [...word].map((_, i) => red.includes(i)) : pointMask(word, soundOf(lesson()));
+}
 const letterStyle = (on, i) => { const [c, d] = on ? POINT : REST; return `--c:${c};--d:${d};--i:${i}`; };
 function wordMarkup(word, src) {
   const svg = new DOMParser().parseFromString(src, 'image/svg+xml').documentElement;
-  const mask = pointMask(word, soundOf(lesson())), chars = [...word.toLowerCase()];
+  const mask = maskFor(word), chars = [...word.toLowerCase()];
   let j = 0;
   const letters = [...svg.querySelectorAll('g')].map((g, i) => {
     const ch = (g.getAttribute('data-ch') || '').toLowerCase();
@@ -431,7 +438,7 @@ function fillCard(w) {
   const fit = min(1, 6.2 / max(3, text.length));
   cardWord.style.setProperty('--wf', `calc(var(--cw) * ${(0.27 * fit).toFixed(3)})`);
   // FPR basic font (Report Bold) as per-word SVG — tools/build_word_svg.py; the old text letters only if the SVG is missing
-  const mask = pointMask(text, soundOf(lesson()));
+  const mask = maskFor(text);
   const html = (svg) => svg ? wordMarkup(text, svg) : [...text].map((ch, i) =>
     `<span style="${letterStyle(mask[i], i)}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
   const cached = wordSvgText.get(text);

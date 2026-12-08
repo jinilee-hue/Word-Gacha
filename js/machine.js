@@ -259,7 +259,8 @@ export function buildMachine(renderer) {
   let stir = 0, active = 0, spinDir = 1, swirlT = 0;
   function step(dt) {
     // ◀ ▶ (user 2026-12-08 "좌우버튼 눌러도 뭐 바뀌는게 없어서"): for a moment the balls go round that way, low and together
-    const sw = swirlT > 0, dir = sw ? spinDir : 1, spin = sw ? 10 : 7, jit = sw ? 4 : 9, lift = sw ? 0.3 : 1;
+    // the way stays the last arrow's after the push too (it used to fall back to the left: "조금 돌다가 다시 왼쪽으로 도는데")
+    const sw = swirlT > 0, dir = spinDir, spin = sw ? 10 : 7, jit = sw ? 4 : 9, lift = sw ? 0.3 : 1;
     const g = -9.8;
     for (const b of balls) {
       if (b.hidden) continue;

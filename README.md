@@ -20,7 +20,7 @@ QA용: `?nointro`(인트로 건너뜀), `?debug`(`window.WG`), `?ts=N`(느린 �
 2. START → 공만 굴러감(로고 70 %로 작아짐) → **노란 다이얼을 돌리면**(드래그·탭) 캡슐이 나와 바로 열림(빛 효과).
 3. 화면 **가운데** 단어 카드: 그림 + 단어 음성 1회 → 단어 글자 + 음성 1회. 🔊 다시 듣기 = 카드 안 그림과 단어 사이.
    카드 바깥 양옆(그림 높이): < = 이번 판에 앞서 본 단어 카드(첫 카드엔 없음) · > = 기계로 돌아가 다음 단어 돌리기.
-   글자 색: 그 레슨의 음가 글자만 포인트 색(분홍), 나머지는 한 색(남색). 이중자 속 글자(teeth의 th)는 포인트에서 뺌.
+   글자 색: 기획 시트에서 빨간 글자로 표시된 글자만 포인트 색(분홍), 나머지는 한 색(남색) — `tools/build_points.py`.
 4. X: 카드에서 → 다이얼 화면(다음 단어, 돌리기만 하면 됨) · 다이얼 화면에서 → 인트로 다시. 기계의 ◀ ▶ = 이전·다음 단어(공이 그쪽으로 휘돎).
 5. 상단 오른쪽: ☰(Lessons | Words 한 패널, Wake the Capybara 방식) · 🔊(배경음악) · X.
 
@@ -28,6 +28,7 @@ QA용: `?nointro`(인트로 건너뜀), `?debug`(`window.WG`), `?ts=N`(느린 �
 | 도구 | 내용 |
 |---|---|
 | `tools/build_words.py` | 단어 = 기획서 구글시트 "FPR K L1-L10 Target Words"(131개, 시트 순서) → `js/words.js`, 그림·음성. 시트 링크는 공개 저장소에 넣지 않음: `data/sheet_url.txt`(git 제외) 또는 `WG_SHEET_URL` |
+| `tools/build_points.py` | 포인트 색 글자 = 기획 시트 Word 칸의 빨간 글자(서식, CSV엔 없어 xlsx로 읽음) → `js/word-points.js` (레슨\|단어 → 글자 위치) |
 | `tools/build_word_svg.py` | 카드 글자 = FPR 기본 폰트 **Report Bold**(FPR 전용 서체 사용 가이드). Report는 상용 라이선스라 폰트 파일은 넣지 않고 단어마다 SVG로 만든다(글자별 평면 도형, 입체·그림자 없음 — 사용자 2026-12-08) → `assets/word-svg/` |
 | `tools/build_voice.py` | 몬스터 대사(phonics 공통 튜터 목소리) → `assets/voice/`, `js/voice-lines.js` |
 | `tools/make_bgm.py` | 배경음악(스카, F 156 BPM, 다른 게임과 다른 곡) → `assets/audio/bgm.mp3` |
