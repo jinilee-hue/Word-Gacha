@@ -30,7 +30,7 @@ QA용: `?nointro`(인트로 건너뜀), `?debug`(`window.WG`), `?ts=N`(느린 �
 | `tools/build_words.py` | 단어 = 기획서 구글시트 "FPR K L1-L10 Target Words"(131개, 시트 순서) → `js/words.js`, 그림·음성. 시트 링크는 공개 저장소에 넣지 않음: `data/sheet_url.txt`(git 제외) 또는 `WG_SHEET_URL` |
 | `tools/build_points.py` | 포인트 색 글자 = 기획 시트 Word 칸의 빨간 글자(서식, CSV엔 없어 xlsx로 읽음) → `js/word-points.js` (레슨\|단어 → 글자 위치) |
 | `tools/build_word_svg.py` | 카드 글자 = FPR 기본 폰트 **Report Bold**(FPR 전용 서체 사용 가이드, 폰트 팩 v1.1 — Downloads/Poly_Phonics_Font_Pack_v1.1). Report는 상용 라이선스라 폰트 파일은 넣지 않고 단어마다 SVG로 만든다(글자별 평면 도형, 입체·그림자 없음 — 사용자 2026-12-08) → `assets/word-svg/` |
-| `tools/build_ball_glyphs.py` | 가챠 공 글자도 같은 Report Bold(사용자 2026-12-14) — a–z 글자 도형(꼬리 q = ss01) → `js/ball-glyphs.js`, `machine.js`가 Path2D로 공에 그림. 폰트 파일은 넣지 않음 |
+| `tools/build_ball_glyphs.py` | 가챠 공 글자도 같은 Report Bold(사용자 2026-12-14) — a–z 글자 도형(꼬리 q = ss01) → `js/ball-glyphs.js`, `machine.js`가 글자를 평평한 스티커로 그린 뒤 구 표면에 붙임(위도 따라 눌리던 찌그러짐 없음). 나오는 캡슐은 위·아래 반구가 각자 한 색. 폰트 파일은 넣지 않음 |
 | `tools/build_voice.py` | 몬스터 대사(phonics 공통 튜터 목소리) → `assets/voice/`, `js/voice-lines.js` |
 | `tools/make_bgm.py` | 배경음악(스카, F 156 BPM, 다른 게임과 다른 곡) → `assets/audio/bgm.mp3` |
 

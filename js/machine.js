@@ -4,7 +4,7 @@
 // Local units: y = 0 on the stage top. API: see the return value of buildMachine().
 import * as THREE from 'three';
 import { SDF, mesh } from './sdf.js';
-import { GLYPHS, XH, UPM } from './ball-glyphs.js';
+import { GLYPHS, XH } from './ball-glyphs.js';
 
 const { sin, cos, max, min, PI, hypot, random } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
@@ -113,37 +113,98 @@ function fKnob(x, y, z) {             // knob facing +z, centre at origin
 }
 
 // ── ball texture: two-tone equirect + a white letter on the top half (facing +z at rest) ───────────────────
-const BALL_FONT_PX = 60;                                  // Report's x-height ≈ the old Baloo 54 px letters
-const glyphPaths = new Map();
-const glyphPath = (ch) => glyphPaths.get(ch) || glyphPaths.set(ch, new Path2D(GLYPHS[ch].d)).get(ch);
-function ballTexture(cA, cB, letter, more) {
-  const W = 256, H = 128, cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  const g = cv.getContext('2d');
-  g.fillStyle = cA; g.fillRect(0, 0, W, H / 2);
-  g.fillStyle = cB; g.fillRect(0, H / 2, W, H / 2);
-  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, H / 2 - 1.5, W, 3);
-  if (letter) {
-    // u = 0.25 faces +z; the main letter at latitude ~30° north (v = 0.31), stretched x by 1/cos(lat);
-    // three more round the ball so most balls show one, as in the renders (main = 'letter', the rest = 'more')
-    const spots = more ? [[0.25, 0.31, letter], [0.75, 0.31, more[0]], [0.0, 0.69, more[1]], [0.5, 0.69, more[2]]] : [[0.25, 0.31, letter]];
-    // the FPR basic font, Report Bold (user 2026-12-14), as outlines (js/ball-glyphs.js), centred on the x-height
-    const k = BALL_FONT_PX / UPM;
-    for (const [u, v, ch] of spots) {
-      const gl = GLYPHS[ch];
-      if (!gl) continue;
-      const path = glyphPath(ch);
-      for (const du of u === 0 ? [0, W] : [0]) {
-        for (const [dx, dy, col] of [[1.5, 4, 'rgba(80,40,110,.2)'], [0, 2, '#ffffff']]) {
-          g.save();
-          g.translate(W * u + du + dx, H * v + dy);
-          g.scale(1.16 * k, k);
-          g.translate(-gl.cx, XH / 2);
-          g.fillStyle = col; g.fill(path);
-          g.restore();
-        }
-      }
+// ── ball letters: the FPR basic font, Report Bold (user 2026-12-14), as outlines (js/ball-glyphs.js) ──
+// Drawn flat into the ball's lat/long texture they came out squeezed — narrower towards the pole, a trapezoid, and on the
+// dispensed capsule's half-spheres stretched tall (user 2026-12-14 "갸챠공에 있는 폰트들의 찌그러져보이고"). So each
+// letter is drawn once into a small flat "sticker" and pasted onto the sphere: for every texel near the spot its point on
+// the ball is measured from the spot centre (distance along the surface + direction) and the sticker is read there —
+// the letter keeps its true shape from any side.
+const BALL_TW = 512, BALL_TH = 256;                         // texture (u = longitude, v = latitude)
+const LETTER_XH = 0.6;                                      // the x-height as an angle on the ball (rad)
+const DECAL_PPR = BALL_TW / (2 * PI);                       // sticker pixels per radian = the texture's at the equator
+const DECAL_R = 0.95;                                       // rad: the farthest a letter (and its shadow) reaches
+const DECAL_N = Math.ceil(2 * DECAL_R * DECAL_PPR);
+const decals = new Map();
+function decalOf(ch) {                                      // the letter + its soft shadow on a transparent square
+  if (decals.has(ch)) return decals.get(ch);
+  const gl = GLYPHS[ch];
+  let img = null;
+  if (gl) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = DECAL_N;
+    const g = cv.getContext('2d', { willReadFrequently: true }), k = LETTER_XH * DECAL_PPR / XH, path = new Path2D(gl.d);
+    for (const [dx, dy, col] of [[3, 7, 'rgba(80,40,110,.2)'], [0, 3, '#ffffff']]) {
+      g.save(); g.translate(DECAL_N / 2 + dx, DECAL_N / 2 + dy); g.scale(k, k); g.translate(-gl.cx, XH / 2);
+      g.fillStyle = col; g.fill(path); g.restore();
     }
+    img = g.getImageData(0, 0, DECAL_N, DECAL_N);
+  }
+  decals.set(ch, img);
+  return img;
+}
+// which texels a spot covers and where each one reads the sticker (the same for every ball: computed once per spot).
+// SphereGeometry: x = -cos φ sin θ, y = cos θ, z = sin φ sin θ; canvas x → φ (0…2π), canvas y → θ (0…π, or 0…π/2 for
+// the capsule's half-spheres, whose texture covers just their half)
+const spotMaps = new Map();
+function spotMap(phi, theta, half) {
+  const key = phi + ',' + theta + ',' + half;
+  if (spotMaps.has(key)) return spotMaps.get(key);
+  const st0 = sin(theta), ct0 = cos(theta);
+  const c = [-cos(phi) * st0, ct0, sin(phi) * st0];
+  const e = [sin(phi), 0, cos(phi)];                                      // east (reading direction)
+  const n = [cos(phi) * ct0, st0, -sin(phi) * ct0];                       // north (up)
+  const idx = [], xy = [], cosR = cos(DECAL_R), mid = DECAL_N / 2, span = half ? PI / 2 : PI;
+  for (let y = 0; y < BALL_TH; y++) {
+    const th = (y + 0.5) / BALL_TH * span, st = sin(th), ct = cos(th);
+    for (let x = 0; x < BALL_TW; x++) {
+      const ph = (x + 0.5) / BALL_TW * 2 * PI;
+      const px = -cos(ph) * st, py = ct, pz = sin(ph) * st;
+      const d = px * c[0] + py * c[1] + pz * c[2];
+      if (d < cosR) continue;
+      const a = px * e[0] + pz * e[2], b = px * n[0] + py * n[1] + pz * n[2];
+      const ang = Math.acos(min(1, d)), r = hypot(a, b) || 1;
+      idx.push(y * BALL_TW + x);
+      xy.push(mid + ang * a / r * DECAL_PPR, mid - ang * b / r * DECAL_PPR);
+    }
+  }
+  const m = { idx: Int32Array.from(idx), xy: Float32Array.from(xy) };
+  spotMaps.set(key, m);
+  return m;
+}
+function stamp(P, map, dec) {                               // bilinear read of the sticker, "over" onto the texture
+  const D = dec.data, N = DECAL_N, { idx, xy } = map;
+  for (let i = 0; i < idx.length; i++) {
+    const fx = xy[2 * i] - 0.5, fy = xy[2 * i + 1] - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy);
+    if (x0 < 0 || y0 < 0 || x0 >= N - 1 || y0 >= N - 1) continue;
+    const tx = fx - x0, ty = fy - y0, o00 = (y0 * N + x0) * 4, o10 = o00 + 4, o01 = o00 + N * 4, o11 = o01 + 4;
+    const w00 = (1 - tx) * (1 - ty) * D[o00 + 3], w10 = tx * (1 - ty) * D[o10 + 3], w01 = (1 - tx) * ty * D[o01 + 3], w11 = tx * ty * D[o11 + 3];
+    const a = (w00 + w10 + w01 + w11) / 255;
+    if (a < 0.002) continue;
+    const o = idx[i] * 4;
+    for (let k = 0; k < 3; k++) P[o + k] = (D[o00 + k] * w00 + D[o10 + k] * w10 + D[o01 + k] * w01 + D[o11 + k] * w11) / 255 + P[o + k] * (1 - a);
+  }
+}
+// a ball: cA on top, cB below; the main letter faces +z at ~34° north, three more round it ('more') so most balls show
+// one, as in the renders. half = the dispensed capsule's top half: all cA, its letter on the front.
+function ballTexture(cA, cB, letter, more, half = false) {
+  const W = BALL_TW, H = BALL_TH, cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  if (half) { g.fillStyle = cA; g.fillRect(0, 0, W, H); }
+  else {
+    g.fillStyle = cA; g.fillRect(0, 0, W, H / 2);
+    g.fillStyle = cB; g.fillRect(0, H / 2, W, H / 2);
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, H / 2 - 3, W, 6);
+  }
+  if (letter) {
+    const N = 0.31 * PI, S = 0.69 * PI;
+    const spots = half ? [[PI / 2, 0.85, letter]]
+      : more ? [[PI / 2, N, letter], [1.5 * PI, N, more[0]], [0, S, more[1]], [PI, S, more[2]]] : [[PI / 2, N, letter]];
+    const img = g.getImageData(0, 0, W, H);
+    for (const [phi, theta, ch] of spots) {
+      const dec = decalOf(ch);
+      if (dec) stamp(img.data, spotMap(phi, theta, half), dec);
+    }
+    g.putImageData(img, 0, 0);
   }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -335,8 +396,10 @@ export function buildMachine(renderer) {
   function capsuleSkin(cA, cB, letter) {
     for (const g of [capTop, capBot]) while (g.children.length) g.remove(g.children[0]);
     capMatTop?.map?.dispose(); capMatTop?.dispose(); capMatBot?.dispose();
-    capMatTop = new THREE.MeshStandardMaterial({ map: ballTexture(cA, cB, letter), roughness: 0.25, envMapIntensity: 0.8 });
-    capMatBot = capMatTop;
+    // each half is its own colour (the half-spheres' texture covers just their half: one shared ball texture showed both
+    // colours on each half and the letter stretched tall)
+    capMatTop = new THREE.MeshStandardMaterial({ map: ballTexture(cA, cB, letter, null, true), roughness: 0.25, envMapIntensity: 0.8 });
+    capMatBot = new THREE.MeshStandardMaterial({ color: cB, roughness: 0.25, envMapIntensity: 0.8 });
     const t1 = new THREE.Mesh(halfGeoTop, capMatTop), t2 = new THREE.Mesh(halfGeoTop, inMat);
     t2.scale.setScalar(0.97);
     const b1 = new THREE.Mesh(halfGeoBot, capMatBot), b2 = new THREE.Mesh(halfGeoBot, inMat);
