@@ -59,7 +59,7 @@ function tween(dur, fn) { return new Promise((res) => tweens.push({ t: 0, dur, f
 
 // ── state ──
 let L = LESSONS.findIndex((l) => l.n === CUR);
-let wi = 0, state = 'boot', gen = 0, idleT = 0, taken = null, armT = 0, rattleT = 0;
+let wi = 0, state = 'boot', gen = 0, idleT = 0, taken = null, armT = 0;
 let camX = 0, camXTo = 0, panX = 1.6, dist = 10;
 const lesson = () => LESSONS[L];
 const word = () => lesson().words[wi];
@@ -298,7 +298,7 @@ function arm() {
   prevBtn.classList.add('hide'); nextBtn.classList.add('hide');
   monster.clap();
   machine.stirHold(0.55);
-  A.sfx.rattle(1.4); rattleT = 0;
+  // no ball rattle (feedback ⑤, 2026-12-14: it clashed with the music) — the knob's ratchet and the capsule's sounds stay
   knobHit.classList.add('on');
 }
 // the knob turned (by hand to a0 rad, or a tap → one full turn) → the capsule
@@ -311,7 +311,6 @@ async function turnKnob(a0 = 0) {
   machine.turn(a0);
   const rest = 1 - a0 / (PI * 2);
   if (rest > 0.05) A.sfx.ratchet(max(0.35, rest));
-  A.sfx.rattle(1.2);
   const kw = new THREE.Vector3();
   for (let i = 0; i < 4; i++) setTimeout(() => { if (my === gen) fx.swirl(machine.knobWorld(kw), 10); }, i * 160);
   await sleep(380 + 700 * rest); if (my !== gen) return;
@@ -512,7 +511,7 @@ async function goBack(auto = false) {
   await sleep(350); if (my !== gen) return;
   state = 'armed'; armT = 0; idleT = 0;
   A.preload([word().w]);
-  machine.stirHold(0.55); rattleT = 0;
+  machine.stirHold(0.55);
   knobHit.classList.add('on');
   if (wrapped) { confetti.rain(170); A.sfx.fanfare(); monster.clap(); }
   if (auto) {                                        // a short tumble, then the knob turns by itself
@@ -711,9 +710,8 @@ function frame(now) {
   if (state === 'ready') {
     idleT += dt;
   }
-  if (state === 'armed') {                                   // balls tumbling: rattle now and then, show how to turn the knob
-    armT += dt; rattleT += dt;
-    if (rattleT > 1.3) { rattleT = 0; A.sfx.rattle(1.3); }
+  if (state === 'armed') {                                   // balls tumbling (silently, feedback ⑤): show how to turn the knob
+    armT += dt;
     knobHand.classList.toggle('on', armT > 1.0 && !knobDrag && !introRunning);   // the intro drives its own hand
   }
   renderer.render(scene, camera);

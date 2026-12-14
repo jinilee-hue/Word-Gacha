@@ -501,7 +501,8 @@ export function buildMachine(renderer) {
   // ── public ──
   let knobSpin = 0, knobT = -1, knobFrom = 0, knobDur = 1, glow = 0, hold = 0;
   const glowRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.035, 12, 64),
-    new THREE.MeshBasicMaterial({ color: '#fff3a8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    new THREE.MeshBasicMaterial({ color: '#fff3a8', transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));   // additive, alpha kept (see fx.js)
   glowRing.position.z = 0.1;
   knobPivot.add(glowRing);
 

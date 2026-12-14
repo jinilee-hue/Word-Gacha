@@ -20,9 +20,14 @@ function starTexture() {
 }
 
 export function buildFx(scene) {
+  // Additive light that leaves the canvas's alpha alone. three's AdditiveBlending also adds to alpha, so over the
+  // see-through canvas (the background is a CSS picture now) the beam's dim parts turned opaque: a dark cone behind the
+  // card (user 2026-12-14 "카드 뒤에 검은색 그림자 뭐야?"). Keeping the alpha, the light simply adds onto the picture.
+  const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor,
+    blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
   // ── beam ──
   const beamMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, ...ADD, side: THREE.DoubleSide,
     uniforms: { uT: { value: 0 }, uA: { value: 0 } },
     vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
       void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz);
@@ -51,7 +56,7 @@ export function buildFx(scene) {
   sGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
   sGeo.setAttribute('size', new THREE.BufferAttribute(sSize, 1));
   const sMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
+    transparent: true, depthWrite: false, ...ADD, vertexColors: true,
     uniforms: { map: { value: starTexture() }, uScale: { value: 400 } },
     vertexShader: `attribute float size; varying vec3 vC; void main(){ vC = color; vec4 mv = modelViewMatrix*vec4(position,1.);
       gl_PointSize = size * uScale / -mv.z; gl_Position = projectionMatrix*mv; }`.replace('void main', 'uniform float uScale; void main'),
