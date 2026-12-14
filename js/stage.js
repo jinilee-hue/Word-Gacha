@@ -195,7 +195,11 @@ export function buildStage(scene) {
   sun.shadow.radius = 6;
   const fill = new THREE.DirectionalLight(ROOM_3D ? '#ffe9f6' : '#fff0e4', 0.7);
   fill.position.set(7, 4, 6);
-  scene.add(hemi, sun, sun.target, fill);
+  // a back light: bright edges round the machine's outline, lifting it off the (softened) picture (user 2026-12-14
+  // "배경보다 가운데 갸챠기계가 돋보이면서 잘보여야해")
+  const rimLight = new THREE.DirectionalLight('#fff6ee', ROOM_3D ? 0 : 1.6);
+  rimLight.position.set(1.5, 7, -9);
+  scene.add(hemi, sun, sun.target, fill, rimLight);
 
   return { group: g, clouds };
 }

@@ -120,12 +120,22 @@ const startBtn = $('#startBtn'), logo = $('#logo'), prevBtn = $('#prevBtn'), nex
 const card = $('#card'), cardPic = card.querySelector('.pic'), cardImg = card.querySelector('.pic img'), cardWord = card.querySelector('.word');
 const backBtn = $('#backBtn'), dim = $('#dim');
 const cardPrev = $('#cardPrev'), cardNext = $('#cardNext');
-// cards seen this round (◀ walks back through them; a lesson / word pick or the START screen starts a new list)
-let hist = [], histPos = -1, shown = null;
-// card buttons outside the card: ◀ (only when there is a card before this one) and ▶
+// the card's < > walk the ☰ list in its order — the lessons it shows, each one's words (user 2026-12-14 "> 버튼은
+// lessons 와 words 기준으로 다음꺼가 나와야해 이전껏도 마찬가지야"); was: < = the cards seen before
+let shown = null;
+const listFirstL = () => LESSONS.indexOf(visibleLessons()[0]);
+const listLastL = () => LESSONS.indexOf(visibleLessons().at(-1));
+const atListStart = () => wi === 0 && L <= listFirstL();
+function enterLesson(i) {                          // another lesson without leaving the card flow (not pickLesson's reset)
+  L = i;
+  machine.setLetters(ballLetters(lesson()));
+  A.preload(lesson().words.map((w) => w.w));
+  lesson().words.forEach((w) => wordSvg(w.w));
+}
+// card buttons outside the card: < (not on the list's first word) and >
 function cardBtns(on) {
   cardNext.classList.toggle('off', !on);
-  cardPrev.classList.toggle('off', !(on && histPos > 0));
+  cardPrev.classList.toggle('off', !(on && !atListStart()));
 }
 startBtn.innerHTML = '<img src="assets/img/btn_start.webp" alt="" draggable="false">';
 { // twinkles round the card
@@ -238,7 +248,7 @@ function hardReset() {
   card.classList.remove('on');
   dim.classList.remove('on');
   backBtn.classList.add('hide');
-  cardBtns(false); hist = []; histPos = -1; shown = null;
+  cardBtns(false); shown = null;
   machine.capsule.visible = false;
   fx.beamOff();
   if (taken) { machine.returnBall(taken); taken = null; }
@@ -449,7 +459,7 @@ function fillCard(w) {
 }
 function showCard(w, from) {
   fillCard(w);
-  hist.push(w); histPos = hist.length - 1; shown = w;
+  shown = w;
   cardBtns(false);
   card.getAnimations().forEach((a) => a.cancel());
   card.classList.add('on');
@@ -473,7 +483,9 @@ function hideCard() {
   a.onfinish = () => { card.classList.remove('on'); card.getAnimations().forEach((x) => x.cancel()); };
 }
 
-async function goBack() {
+// auto (the card's > / → key, user 2026-12-14 ">버튼 누르면 카드는 닫히고 ... 자동으로 갸챠가 나오게"): the next capsule comes
+// out by itself — only the first capsule of a round needs the yellow knob turned. X still goes back to the knob.
+async function goBack(auto = false) {
   if (state !== 'card' && state !== 'cardIdle') return;
   const my = ++gen;
   state = 'return';
@@ -487,9 +499,11 @@ async function goBack() {
   dim.classList.remove('on');
   monster.idle();
   machine.returnBall(taken); taken = null;
-  const n = lesson().words.length;
-  const wrapped = wi === n - 1;
-  wi = wrapped ? 0 : wi + 1;
+  // the next word in the ☰ list: after a lesson's last word the next lesson's first; after the list's very last, this
+  // lesson from the top again (a lesson done = the cheer)
+  const wrapped = wi === lesson().words.length - 1;
+  if (!wrapped) wi++;
+  else { if (L < listLastL()) enterLesson(L + 1); wi = 0; }
   updateCounter();
   await sleep(550); if (my !== gen) return;
   // user 2026-12-08: Back goes straight on to the next word — the balls tumble, turn the knob; only X brings START back
@@ -501,6 +515,10 @@ async function goBack() {
   machine.stirHold(0.55); rattleT = 0;
   knobHit.classList.add('on');
   if (wrapped) { confetti.rain(170); A.sfx.fanfare(); monster.clap(); }
+  if (auto) {                                        // a short tumble, then the knob turns by itself
+    await sleep(wrapped ? 1400 : 600);
+    if (my === gen && state === 'armed') turnKnob(0);
+  }
 }
 
 function replay() {
@@ -513,7 +531,7 @@ function replay() {
 // ◀ (user 2026-12-08 "이전버튼은 이전에 본 단어카드가 나오면 되고"): the card seen before this one slides in from the
 // left with its picture and word together, the word said once. ▶ / X still go back to the machine for the next new word.
 async function showPrev() {
-  if (state !== 'cardIdle' || histPos <= 0) return;
+  if (state !== 'cardIdle' || atListStart()) return;
   const my = ++gen;
   state = 'card';
   A.stopVoice(); A.sfx.whoosh();
@@ -523,7 +541,12 @@ async function showPrev() {
   const out = card.animate([{ transform: 'rotate(0deg)', opacity: 1 }, { transform: `translate(${0.55 * r.width}px, 0) rotate(7deg)`, opacity: 0 }],
     { duration: 220 * TS, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
   await out.finished.catch(() => {}); if (my !== gen) return;
-  histPos--; shown = hist[histPos];
+  // the word before in the ☰ list (a lesson's first word → the lesson before's last); > goes on from here
+  machine.returnBall(taken); taken = null;
+  if (wi > 0) wi--;
+  else { enterLesson(L - 1); wi = lesson().words.length - 1; }
+  updateCounter();
+  shown = word();
   fillCard(shown);
   cardWord.classList.add('show');
   card.getAnimations().forEach((a) => a.cancel());
@@ -624,7 +647,7 @@ prevBtn.addEventListener('click', () => { if (!introRunning) step(-1); });
 nextBtn.addEventListener('click', () => { if (!introRunning) step(1); });
 backBtn.addEventListener('click', () => goBack());
 card.querySelector('.face').addEventListener('click', () => { if (!introRunning) replay(); });
-cardNext.addEventListener('click', (e) => { e.stopPropagation(); if (!introRunning) goBack(); });
+cardNext.addEventListener('click', (e) => { e.stopPropagation(); if (!introRunning) goBack(true); });
 cardPrev.addEventListener('click', (e) => { e.stopPropagation(); if (!introRunning) showPrev(); });
 // X (user 2026-12-08): with a card up it closes the card → the machine (next word, turn the knob again);
 // at the machine it plays the intro again (which ends on START) — without the intro (HOWTO false) it goes back to START.
@@ -649,7 +672,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { if (navOpen) closeNav(); else goBack(); }
   else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (state === 'ready') arm(); else if (state === 'armed') turnKnob(0); else if (state === 'cardIdle') replay(); }
   else if (e.key === 'ArrowLeft') { if (state === 'cardIdle') showPrev(); else step(-1); }
-  else if (e.key === 'ArrowRight') { if (state === 'cardIdle') goBack(); else step(1); }
+  else if (e.key === 'ArrowRight') { if (state === 'cardIdle') goBack(true); else step(1); }
   else if (e.key === 'Backspace') goBack();
 });
 window.addEventListener('resize', layout);

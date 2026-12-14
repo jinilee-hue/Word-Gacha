@@ -27,6 +27,16 @@ SHEET = os.environ.get('WG_SHEET_URL') or (_sheet_file.read_text().strip() if _s
 CSV = ROOT / 'data' / 'target_words.csv'
 
 
+
+def trim_alpha(im, pad=0.02):
+    """cut the picture's empty (transparent) margins, keeping a 2 % edge, so it fills the card's picture box (user
+    2026-12-14 "카드안에 이미지들 ... 더 키워야하는거 아냐?": a wide map sat small in a square frame)"""
+    box = im.getchannel('A').point(lambda a: 255 if a > 12 else 0).getbbox()
+    if not box:
+        return im
+    m = round(pad * max(box[2] - box[0], box[3] - box[1]))
+    return im.crop((max(0, box[0] - m), max(0, box[1] - m), min(im.width, box[2] + m), min(im.height, box[3] + m)))
+
 def read_sheet(offline):
     if not offline:
         CSV.write_bytes(urllib.request.urlopen(SHEET, timeout=30).read())
@@ -115,7 +125,7 @@ def main():
             out = pics / f'{w}.webp'
             if p:
                 if not out.exists():
-                    im = Image.open(p).convert('RGBA')
+                    im = trim_alpha(Image.open(p).convert('RGBA'))
                     im.thumbnail((640, 640), Image.LANCZOS)
                     im.save(out, 'WEBP', quality=88, method=6)
             else:
