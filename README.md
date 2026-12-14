@@ -40,7 +40,7 @@ QA용: `?nointro`(인트로 건너뜀), `?debug`(`window.WG`), `?ts=N`(느린 �
 | 파일 | 내용 |
 |---|---|
 | `js/main.js` | 렌더러·카메라·상태(gate → intro → ready → armed → spin → card → cardIdle)·HUD·메뉴·인트로 |
-| `js/stage.js` | 배경 = 가챠 가게 그림(`assets/img/bg-shop.webp` ← Downloads `Gemini_Generated_Image_bo07…png`, 오른쪽 아래 Gemini ✦는 역합성으로 지움, 채도 +30 %(기계와 차이 줄임, 사용자 2026-12-14), css `#app`, 사용자 2026-12-14) + 그림자만 받는 투명 바닥, 조명(하늘 = 크림 천장, 바닥 반사 = 베이지, 그림자 = 따뜻한 갈색). 유리구가 뒤 가게를 비추도록 같은 그림을 투과 버퍼에만 그림(화면엔 CSS 그림 그대로). 예전 3D 방·노란 무대는 `ROOM_3D = true`로 다시 켬 |
+| `js/stage.js` | 배경 = 가챠 가게 그림(`assets/img/bg-shop.webp` ← Downloads `Gemini_Generated_Image_bo07…png`, 오른쪽 아래 Gemini ✦는 역합성으로 지움, 채도 +30 %(기계와 차이 줄임, 사용자 2026-12-14), css `#app`, 사용자 2026-12-14) , 조명(하늘 = 크림 천장, 바닥 반사 = 베이지). 바닥엔 드리우는 그림자 없이 닿는 자리 접지 그림자만(그림 속 카운터·화분처럼, `machine.js`). 유리구가 뒤 가게를 비추도록 같은 그림을 투과 버퍼에만 그림(화면엔 CSS 그림 그대로). 예전 3D 방·노란 무대는 `ROOM_3D = true`로 다시 켬 |
 | `js/machine.js` | 가챠 머신(SDF 클레이), 유리구, 공 40개 물리, 노브, ◀ ▶, 배출구, 나온 캡슐, 오른쪽 바닥의 뽑은 캡슐 장식 |
 | `js/monster.js` | 몬스터 3D 클레이(레퍼런스 맞춤, `dev/monster.html`), 표정·립싱크 — 지금은 화면에 안 씀(`MONSTER = false`, 피드백 ⑥) |
 | `js/audio.js` | 음성·배경음악·합성 효과음. 립싱크: 대사마다 10 ms 단위 음량·밝기를 미리 분석 → 스피커로 **들리는 시점**(출력 지연 포함)에 맞춰 입이 살짝 먼저 움직임 |

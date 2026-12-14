@@ -65,16 +65,17 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 /* ── title: over the globe on the START screen; after START it moves to the top-left corner (feedback ④ + user 2026-12-14
    "갸챠 인트로에서는 원래대로 로고 위치 가운데로") ── */
 #logo, #startBtn, .arrow { position: absolute; left: 0; top: 0; z-index: 8; will-change: transform; }
-#logo { pointer-events: none; text-align: center; translate: calc(var(--lx) - 50%) calc(var(--ly) - 50%); transform-origin: 0 0;
+/* START screen: logo and START 30 px lower again at 1280×800 (user 2026-12-14 "인트로에 로고와 스타트 버튼 30px 밑으로") */
+#logo { pointer-events: none; text-align: center; translate: calc(var(--lx) - 50%) calc(var(--ly) - 50% + .193 * var(--g)); transform-origin: 0 0;
   transition: opacity .45s, translate .6s cubic-bezier(.4, 0, .2, 1), scale .6s cubic-bezier(.4, 0, .2, 1); }
-#logo.corner { translate: calc(2.6 * var(--u)) calc(2.2 * var(--u)); scale: var(--lcs); }   /* --lcs: 22u wide (main.js) */
+#logo.corner { translate: calc(2.6 * var(--u)) calc(2.2 * var(--u)); scale: var(--lcs); }   /* --lcs: 17.6u wide (main.js) */
 /* logo (with its own clouds & sparkles) = 2.9 world units wide over the globe */
 #logo img { display: block; width: calc(2.9 * var(--g)); height: auto;
   filter: drop-shadow(0 calc(.05 * var(--g)) calc(.06 * var(--g)) rgba(110, 50, 160, .28)); animation: bob 3.2s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(calc(-.035 * var(--g))); } }
 
-/* 30 px lower at 1280×800 (user 2026-12-14 "인트로에 스타트버튼 30px만 내려줘"), scaled with the machine elsewhere */
-.start { translate: calc(var(--sx) - 50%) calc(var(--sy) - 50% + .193 * var(--g)); padding: 0; background: none; border-radius: 999px;
+/* 60 px lower at 1280×800 (user 2026-12-14: 30 px "스타트버튼 30px만 내려줘", then 30 more with the logo), scaled with the machine */
+.start { translate: calc(var(--sx) - 50%) calc(var(--sy) - 50% + .386 * var(--g)); padding: 0; background: none; border-radius: 999px;
   transition: opacity .3s, filter .2s; }
 /* the user's button art (Downloads/Word Gacha_btn_start.png) */
 .start img { display: block; width: calc(1.95 * var(--g)); height: auto; pointer-events: none;

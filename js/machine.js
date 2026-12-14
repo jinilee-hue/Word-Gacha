@@ -266,15 +266,27 @@ export function buildMachine(renderer) {
   group.add(knobPivot);
 
   // glass globe
+  // (user 2026-12-14 "갸챠 유리 테두리가 너무 어둡게"): at the edge the glass mirrored the grey studio environment → a dark
+  // ring. Less mirror (no clearcoat, weaker specular) and a soft light rim instead, like glass catching the room's light.
   const glass = new THREE.MeshPhysicalMaterial({
     color: '#ffffff', metalness: 0, roughness: 0.0, transmission: 1, thickness: 0.04, ior: 1.12,
-    envMapIntensity: 0.55, specularIntensity: 0.8, clearcoat: 0.25, clearcoatRoughness: 0.05,
+    envMapIntensity: 0.55, specularIntensity: 0.35, clearcoat: 0,
   });
   const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), glass);
   globe.scale.set(GLOBE.rx, GLOBE.ry, GLOBE.rx);
   globe.position.y = GLOBE.y;
   globe.renderOrder = 2;
   group.add(globe);
+  const rim = new THREE.Mesh(globe.geometry, new THREE.ShaderMaterial({
+    uniforms: { strength: { value: 0.5 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform float strength; varying vec3 vN; varying vec3 vV; void main() { float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(1.0, 0.99, 0.97, pow(f, 2.6) * strength); }',
+    transparent: true, depthWrite: false,
+  }));
+  rim.scale.copy(globe.scale).multiplyScalar(1.002);
+  rim.position.y = GLOBE.y;
+  rim.renderOrder = 3;
+  group.add(rim);
   // soft window reflections on the glass (the white streaks of the renders)
   const hl = (() => {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
@@ -448,28 +460,33 @@ export function buildMachine(renderer) {
     dome.position.set(3.3, DR, 0.8); dome.rotation.set(0.3, -0.5, -2.05);
     decor.add(cup, dome);
   }
-  // soft contact shadows under them (the sun's own shadows fall behind, out of sight — user 2026-12-08 "그림자는?"),
-  // warm like the picture's own shadows on its beige floor; one more under the machine's base so it stands on that floor
-  // (user 2026-12-14 "배경이랑 갸챠기계랑 따로 놀아")
+  // contact shadows where things touch the floor — the only shadows on it, like the picture's counter and pots (user
+  // 2026-12-08 "그림자는?"; 2026-12-14 "바닥에 있는 갸챠 그림자도 어색한거 같은데"): darkest right at the touch, gone a
+  // short way out, warm. (The old wide blob, nudged aside, plus the sun's long shadow left the capsules looking afloat.)
   {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-    const g2 = cv.getContext('2d'), r = g2.createRadialGradient(64, 64, 0, 64, 64, 64);
-    r.addColorStop(0, 'rgba(95,58,68,.85)'); r.addColorStop(0.45, 'rgba(95,58,68,.45)'); r.addColorStop(1, 'rgba(95,58,68,0)');
-    g2.fillStyle = r; g2.fillRect(0, 0, 128, 128);
-    const tex = new THREE.CanvasTexture(cv);
+    const blobTex = (stops) => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+      const g2 = cv.getContext('2d'), r = g2.createRadialGradient(64, 64, 0, 64, 64, 64);
+      for (const [t, a] of stops) r.addColorStop(t, `rgba(92,56,64,${a})`);
+      g2.fillStyle = r; g2.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(cv);
+    };
     const blobGeo = new THREE.PlaneGeometry(1, 1);
+    const ballTex = blobTex([[0, 0.95], [0.3, 0.7], [0.62, 0.22], [1, 0]]);     // a ball: one contact point
     for (const o of [...decor.children]) {            // a copy: the blobs are added to the same group
       const k = o.scale.x, open = !o.children.some((c) => c.geometry === dBall);
-      const m = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: open ? 0.4 : 0.5 }));
+      const m = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ map: ballTex, transparent: true, depthWrite: false, opacity: open ? 0.5 : 0.62 }));
       m.rotation.x = -PI / 2; m.renderOrder = 1;
-      m.scale.set(DR * 2.6 * k, DR * 2.1 * k, 1);
-      m.position.set(o.position.x + 0.05, 0.006, o.position.z + 0.02);
+      m.scale.set(DR * 2.4 * k, DR * 2.2 * k, 1);
+      m.position.set(o.position.x + 0.02, 0.006, o.position.z + 0.01);
       decor.add(m);
     }
-    const under = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.42 }));
+    // the machine's coral foot (radius 1.22, rounded under): dark all along its rim, fading within ~0.35 outside it
+    const footTex = blobTex([[0, 0.8], [0.74, 0.7], [0.84, 0.32], [1, 0]]);
+    const under = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ map: footTex, transparent: true, depthWrite: false, opacity: 0.45 }));
     under.rotation.x = -PI / 2; under.renderOrder = 1;
-    under.scale.set(BASE.r0 * 2.75, BASE.r0 * 2.35, 1);
-    under.position.set(0.04, 0.004, 0.06);
+    under.scale.set(3.2, 3.2, 1);
+    under.position.set(0.02, 0.004, 0.02);
     group.add(under);
   }
   group.add(decor);

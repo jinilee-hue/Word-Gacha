@@ -62,12 +62,10 @@ export function buildStage(scene) {
   scene.add(g);
 
   // background (user 2026-12-14): the gacha-shop picture behind the canvas (css #app, assets/img/bg-shop.webp) replaces the
-  // 3D room; the machine, monster and capsules stand on its floor, which here is an invisible plane taking their shadows
-  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.ShadowMaterial({ color: '#6e4a52', opacity: 0.22 }));
-  catcher.rotation.x = -PI / 2;
-  catcher.position.y = STAGE_Y;
-  catcher.receiveShadow = true;
-  g.add(catcher);
+  // 3D room. No cast shadows on its floor: the picture is lit soft and all round — its counter and pots throw none, only a
+  // faint darkening where they touch — so the sun's shadow of the machine looked like another light, cut off from the foot
+  // (user 2026-12-14 "갸챠기계 그림자와 바닥에 있는 갸챠의 그림자는 아직 이상해"). The machine and the capsules get
+  // contact shadows only (machine.js).
   // The glass globe is a transmission material: three.js draws what is behind it into its own buffer first, and on a
   // transparent canvas it fills that buffer with 50 % white — the globe looked milky, pasted on the picture (user
   // 2026-12-14 "배경이랑 갸챠기계랑 따로 놀아"). So the picture is also drawn, cover-fit like the CSS one, as a

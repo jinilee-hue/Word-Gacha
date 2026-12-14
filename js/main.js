@@ -109,7 +109,7 @@ function updateAnchors() {
   app.style.setProperty('--kx', kn.x.toFixed(1) + 'px'); app.style.setProperty('--ky', kn.y.toFixed(1) + 'px');
   app.style.setProperty('--kr', kr.toFixed(1) + 'px');
   app.style.setProperty('--lx', lo.x.toFixed(1) + 'px'); app.style.setProperty('--ly', lo.y.toFixed(1) + 'px');
-  app.style.setProperty('--lcs', (22 * min(H / 100, W / 177.78) / (2.9 * (b.x - a.x))).toFixed(4));   // corner logo = 22u wide (user 2026-12-14 "게임화면에서 로고는 작게")
+  app.style.setProperty('--lcs', (17.6 * min(H / 100, W / 177.78) / (2.9 * (b.x - a.x))).toFixed(4));   // corner logo = 17.6u wide (user 2026-12-14 "게임화면에서 로고는 작게", then 80 % of that)
   app.style.setProperty('--sx', st.x.toFixed(1) + 'px'); app.style.setProperty('--sy', st.y.toFixed(1) + 'px');
   $('#prevBtn').style.setProperty('--ax', pr.x.toFixed(1) + 'px'); $('#prevBtn').style.setProperty('--ay', pr.y.toFixed(1) + 'px');
   $('#nextBtn').style.setProperty('--ax', nx.x.toFixed(1) + 'px'); $('#nextBtn').style.setProperty('--ay', nx.y.toFixed(1) + 'px');
