@@ -55,17 +55,45 @@ function discProfile(R, y0, y1, r, n = 8) {
 }
 
 export const ROOM_3D = false;                     // true = the old 3D room instead of the background picture
+const BG_PICTURE = 'assets/img/bg-shop.webp';        // the same file as css #app
+const { max } = Math;
 export function buildStage(scene) {
   const g = new THREE.Group();
   scene.add(g);
 
   // background (user 2026-12-14): the gacha-shop picture behind the canvas (css #app, assets/img/bg-shop.webp) replaces the
   // 3D room; the machine, monster and capsules stand on its floor, which here is an invisible plane taking their shadows
-  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.ShadowMaterial({ color: '#6b3d8f', opacity: 0.2 }));
+  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.ShadowMaterial({ color: '#6e4a52', opacity: 0.22 }));
   catcher.rotation.x = -PI / 2;
   catcher.position.y = STAGE_Y;
   catcher.receiveShadow = true;
   g.add(catcher);
+  // The glass globe is a transmission material: three.js draws what is behind it into its own buffer first, and on a
+  // transparent canvas it fills that buffer with 50 % white — the globe looked milky, pasted on the picture (user
+  // 2026-12-14 "배경이랑 갸챠기계랑 따로 놀아"). So the picture is also drawn, cover-fit like the CSS one, as a
+  // screen-filling quad that writes colour ONLY into that buffer: the glass shows the shop behind it, and on screen the
+  // CSS picture stays at full resolution.
+  if (!ROOM_3D) {
+    const tex = new THREE.TextureLoader().load(BG_PICTURE);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: tex }, uvT: { value: new THREE.Vector4(1, 1, 0, 0) } },
+      vertexShader: 'uniform vec4 uvT; varying vec2 vUv; void main() { vUv = uv * uvT.xy + uvT.zw; gl_Position = vec4(position.xy, 1.0, 1.0); }',
+      fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main() { gl_FragColor = texture2D(map, vUv);\n#include <colorspace_fragment>\n}',
+      depthTest: false, depthWrite: false, toneMapped: false,
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+    quad.frustumCulled = false;
+    quad.renderOrder = -1e6;
+    quad.onBeforeRender = (r) => {
+      mat.colorWrite = r.getRenderTarget() !== null;      // the transmission buffer only, never the screen
+      const c = r.domElement, sa = c.clientWidth / max(1, c.clientHeight);
+      const ia = tex.image ? tex.image.width / tex.image.height : 16 / 9;
+      const sx = sa > ia ? 1 : sa / ia, sy = sa > ia ? ia / sa : 1;   // css "center / cover"
+      mat.uniforms.uvT.value.set(sx, sy, (1 - sx) / 2, (1 - sy) / 2);
+    };
+    g.add(quad);
+  }
   if (ROOM_3D) {                                   // the old 3D room (purple / yellow walls, arch, yellow round stage)
     // floor
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), clay(PAL.floor, { roughness: 0.85 }));
@@ -156,7 +184,8 @@ export function buildStage(scene) {
   g.add(clouds);
 
   // ── light ──
-  const hemi = new THREE.HemisphereLight('#fff6ff', '#b07ee6', 1.0);
+  // sky = the picture's cream ceiling, ground = its beige floor (the old purple floor tinted the machine lilac)
+  const hemi = new THREE.HemisphereLight(ROOM_3D ? '#fff6ff' : '#fff4e8', ROOM_3D ? '#b07ee6' : '#e9cfb2', 1.0);
   const sun = new THREE.DirectionalLight('#fff4ea', 2.0);
   sun.position.set(-5, 10, 9);
   sun.target.position.set(0.5, 1, 0);
@@ -166,7 +195,7 @@ export function buildStage(scene) {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
   sun.shadow.radius = 6;
-  const fill = new THREE.DirectionalLight('#ffe9f6', 0.7);
+  const fill = new THREE.DirectionalLight(ROOM_3D ? '#ffe9f6' : '#fff0e4', 0.7);
   fill.position.set(7, 4, 6);
   scene.add(hemi, sun, sun.target, fill);
 

@@ -95,7 +95,7 @@ function placeCamera() {
 
 // anchors: HUD pieces that sit on the machine
 const anchors = {
-  start: new THREE.Vector3(0, 2.18, 1.0),
+  logo: new THREE.Vector3(0, 3.5, -0.3), start: new THREE.Vector3(0, 2.18, 1.0),     // a clear gap under the logo (user 2026-12-08)
   prev: new THREE.Vector3(), next: new THREE.Vector3(), knob: new THREE.Vector3(),
 };
 function updateAnchors() {
@@ -103,11 +103,13 @@ function updateAnchors() {
   app.style.setProperty('--g', (b.x - a.x).toFixed(1) + 'px');
   machine.arrowWorld(anchors.prev, -1); machine.arrowWorld(anchors.next, 1); machine.knobWorld(anchors.knob);
   const p = (k) => toScreen(anchors[k]);
-  const st = p('start'), pr = p('prev'), nx = p('next'), kn = p('knob');
+  const lo = p('logo'), st = p('start'), pr = p('prev'), nx = p('next'), kn = p('knob');
   const kr = toScreen(v3.copy(anchors.knob).setX(anchors.knob.x + machine.knobRadius)).x - kn.x;
   knobC.x = kn.x; knobC.y = kn.y;
   app.style.setProperty('--kx', kn.x.toFixed(1) + 'px'); app.style.setProperty('--ky', kn.y.toFixed(1) + 'px');
   app.style.setProperty('--kr', kr.toFixed(1) + 'px');
+  app.style.setProperty('--lx', lo.x.toFixed(1) + 'px'); app.style.setProperty('--ly', lo.y.toFixed(1) + 'px');
+  app.style.setProperty('--lcs', (22 * min(H / 100, W / 177.78) / (2.9 * (b.x - a.x))).toFixed(4));   // corner logo = 22u wide (user 2026-12-14 "게임화면에서 로고는 작게")
   app.style.setProperty('--sx', st.x.toFixed(1) + 'px'); app.style.setProperty('--sy', st.y.toFixed(1) + 'px');
   $('#prevBtn').style.setProperty('--ax', pr.x.toFixed(1) + 'px'); $('#prevBtn').style.setProperty('--ay', pr.y.toFixed(1) + 'px');
   $('#nextBtn').style.setProperty('--ax', nx.x.toFixed(1) + 'px'); $('#nextBtn').style.setProperty('--ay', nx.y.toFixed(1) + 'px');
@@ -246,7 +248,7 @@ function hardReset() {
   setPanel(true);
   startBtn.classList.remove('boom');
   startBtn.classList.add('idle');
-  logo.classList.remove('small');
+  logo.classList.remove('corner');
   machine.stirHold(0);
   knobOff();
   state = 'ready'; idleT = 0;
@@ -282,7 +284,7 @@ function arm() {
   A.unlock(); A.sfx.tap();
   A.preload([word().w]);
   startBtn.classList.remove('idle'); startBtn.classList.add('boom');
-  logo.classList.add('small');
+  logo.classList.add('corner');
   prevBtn.classList.add('hide'); nextBtn.classList.add('hide');
   monster.clap();
   machine.stirHold(0.55);

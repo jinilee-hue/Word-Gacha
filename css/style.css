@@ -62,14 +62,16 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 .nav-item.sel { background: #ffd45e; font-weight: 800; color: #3d2a6e; }
 .nav-item.sel .no { background: #8b5cf6; color: #fff; }
 
-/* ── title (top-left corner, feedback ④ 2026-12-14) · START over the globe ── */
+/* ── title: over the globe on the START screen; after START it moves to the top-left corner (feedback ④ + user 2026-12-14
+   "갸챠 인트로에서는 원래대로 로고 위치 가운데로") ── */
 #logo, #startBtn, .arrow { position: absolute; left: 0; top: 0; z-index: 8; will-change: transform; }
-#logo { pointer-events: none; left: calc(2.4 * var(--u)); top: calc(1.6 * var(--u)); transform-origin: 0 0;
-  transition: opacity .45s, scale .5s cubic-bezier(.3, 1.3, .5, 1); }
-#logo.small { scale: .7; }                            /* after START the logo steps back into the corner (user 2026-12-08) */
-#logo img { display: block; width: calc(34 * var(--u)); height: auto;
-  filter: drop-shadow(0 calc(.55 * var(--u)) calc(.7 * var(--u)) rgba(110, 50, 160, .28)); animation: bob 3.2s ease-in-out infinite; }
-@keyframes bob { 50% { transform: translateY(calc(-.4 * var(--u))); } }
+#logo { pointer-events: none; text-align: center; translate: calc(var(--lx) - 50%) calc(var(--ly) - 50%); transform-origin: 0 0;
+  transition: opacity .45s, translate .6s cubic-bezier(.4, 0, .2, 1), scale .6s cubic-bezier(.4, 0, .2, 1); }
+#logo.corner { translate: calc(2.6 * var(--u)) calc(2.2 * var(--u)); scale: var(--lcs); }   /* --lcs: 22u wide (main.js) */
+/* logo (with its own clouds & sparkles) = 2.9 world units wide over the globe */
+#logo img { display: block; width: calc(2.9 * var(--g)); height: auto;
+  filter: drop-shadow(0 calc(.05 * var(--g)) calc(.06 * var(--g)) rgba(110, 50, 160, .28)); animation: bob 3.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(calc(-.035 * var(--g))); } }
 
 .start { translate: calc(var(--sx) - 50%) calc(var(--sy) - 50%); padding: 0; background: none; border-radius: 999px;
   transition: opacity .3s, filter .2s; }

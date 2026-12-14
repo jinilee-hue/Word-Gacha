@@ -26,8 +26,8 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PACK = pathlib.Path.home() / 'Downloads/Poly_Phonics_Font_Pack'
-DEFAULT_FONT = PACK / '05_Report_Font(기본,전체사용)/report_bd.otf'
+PACK = pathlib.Path.home() / 'Downloads/Poly_Phonics_Font_Pack_v1.1/Poly_Phonics_Font_Pack'   # pack v1.1 (2026-12-09; Report OTF same as v1)
+DEFAULT_FONT = PACK / '05_Report_Font/report_bd.otf'
 ASC, DESC = 742, 258                                    # the font's typo ascender / descender: one box for every word
 EXTRUDE = 0                                             # depth of a 3D side (font units); 0 = flat letters (user 2026-12-08
                                                         # "글자에 3d 느낌 주지마") — was 75

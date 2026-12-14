@@ -4,6 +4,7 @@
 // Local units: y = 0 on the stage top. API: see the return value of buildMachine().
 import * as THREE from 'three';
 import { SDF, mesh } from './sdf.js';
+import { GLYPHS, XH, UPM } from './ball-glyphs.js';
 
 const { sin, cos, max, min, PI, hypot, random } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
@@ -112,6 +113,9 @@ function fKnob(x, y, z) {             // knob facing +z, centre at origin
 }
 
 // ── ball texture: two-tone equirect + a white letter on the top half (facing +z at rest) ───────────────────
+const BALL_FONT_PX = 60;                                  // Report's x-height ≈ the old Baloo 54 px letters
+const glyphPaths = new Map();
+const glyphPath = (ch) => glyphPaths.get(ch) || glyphPaths.set(ch, new Path2D(GLYPHS[ch].d)).get(ch);
 function ballTexture(cA, cB, letter, more) {
   const W = 256, H = 128, cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -123,16 +127,21 @@ function ballTexture(cA, cB, letter, more) {
     // u = 0.25 faces +z; the main letter at latitude ~30° north (v = 0.31), stretched x by 1/cos(lat);
     // three more round the ball so most balls show one, as in the renders (main = 'letter', the rest = 'more')
     const spots = more ? [[0.25, 0.31, letter], [0.75, 0.31, more[0]], [0.0, 0.69, more[1]], [0.5, 0.69, more[2]]] : [[0.25, 0.31, letter]];
-    g.font = '800 54px Baloo2, "Baloo 2", system-ui, sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
+    // the FPR basic font, Report Bold (user 2026-12-14), as outlines (js/ball-glyphs.js), centred on the x-height
+    const k = BALL_FONT_PX / UPM;
     for (const [u, v, ch] of spots) {
+      const gl = GLYPHS[ch];
+      if (!gl) continue;
+      const path = glyphPath(ch);
       for (const du of u === 0 ? [0, W] : [0]) {
-        g.save();
-        g.translate(W * u + du, H * v);
-        g.scale(1.16, 1);
-        g.fillStyle = 'rgba(80,40,110,.2)'; g.fillText(ch, 1.5, 4);
-        g.fillStyle = '#ffffff'; g.fillText(ch, 0, 2);
-        g.restore();
+        for (const [dx, dy, col] of [[1.5, 4, 'rgba(80,40,110,.2)'], [0, 2, '#ffffff']]) {
+          g.save();
+          g.translate(W * u + du + dx, H * v + dy);
+          g.scale(1.16 * k, k);
+          g.translate(-gl.cx, XH / 2);
+          g.fillStyle = col; g.fill(path);
+          g.restore();
+        }
       }
     }
   }
@@ -377,11 +386,12 @@ export function buildMachine(renderer) {
     decor.add(cup, dome);
   }
   // soft contact shadows under them (the sun's own shadows fall behind, out of sight — user 2026-12-08 "그림자는?"),
-  // the same purple-tinted blob as under the monster, nudged a little away from the sun
+  // warm like the picture's own shadows on its beige floor; one more under the machine's base so it stands on that floor
+  // (user 2026-12-14 "배경이랑 갸챠기계랑 따로 놀아")
   {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128;
     const g2 = cv.getContext('2d'), r = g2.createRadialGradient(64, 64, 0, 64, 64, 64);
-    r.addColorStop(0, 'rgba(90,30,130,.85)'); r.addColorStop(0.45, 'rgba(90,30,130,.45)'); r.addColorStop(1, 'rgba(90,30,130,0)');
+    r.addColorStop(0, 'rgba(95,58,68,.85)'); r.addColorStop(0.45, 'rgba(95,58,68,.45)'); r.addColorStop(1, 'rgba(95,58,68,0)');
     g2.fillStyle = r; g2.fillRect(0, 0, 128, 128);
     const tex = new THREE.CanvasTexture(cv);
     const blobGeo = new THREE.PlaneGeometry(1, 1);
@@ -393,6 +403,11 @@ export function buildMachine(renderer) {
       m.position.set(o.position.x + 0.05, 0.006, o.position.z + 0.02);
       decor.add(m);
     }
+    const under = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.42 }));
+    under.rotation.x = -PI / 2; under.renderOrder = 1;
+    under.scale.set(BASE.r0 * 2.75, BASE.r0 * 2.35, 1);
+    under.position.set(0.04, 0.004, 0.06);
+    group.add(under);
   }
   group.add(decor);
   function skinDecor(letters) {
