@@ -26,14 +26,16 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 .round { width: calc(7.6 * var(--u)); height: calc(7.6 * var(--u)); border-radius: 50%; color: #fff; display: grid; place-items: center;
   /* purple clay jelly like the Back button: sits on both the yellow and the lilac walls (user 2026-12-08) */
   background: radial-gradient(120% 110% at 50% 18%, #c7a2ff 0%, #9f6ff7 52%, #8452ea 100%);
-  box-shadow: inset 0 calc(.45 * var(--u)) 0 rgba(255, 255, 255, .35), inset 0 calc(-.5 * var(--u)) 0 rgba(70, 25, 150, .22),
-    0 calc(.75 * var(--u)) 0 #6638c9, 0 calc(1.5 * var(--u)) calc(2.2 * var(--u)) rgba(70, 20, 140, .32);
+  /* underneath: a soft see-through shadow with no hard edge (user 2026-12-14 "맨 밑에 그림자는 투명도 줘서 부드러운 그림자로
+     ... 경계가 명확하지 않게"), was a solid purple edge */
+  box-shadow: inset 0 calc(.45 * var(--u)) 0 rgba(255, 255, 255, .35), inset 0 calc(-.7 * var(--u)) calc(1.2 * var(--u)) rgba(70, 25, 150, .2),
+    0 calc(1.2 * var(--u)) calc(2 * var(--u)) calc(-.4 * var(--u)) rgba(70, 20, 140, .34);
   transition: transform .12s, box-shadow .12s, background .2s; }
 .round:active { transform: translateY(calc(.5 * var(--u)));
-  box-shadow: inset 0 calc(.45 * var(--u)) 0 rgba(255, 255, 255, .35), 0 calc(.25 * var(--u)) 0 #6638c9, 0 calc(.6 * var(--u)) calc(1.2 * var(--u)) rgba(70, 20, 140, .3); }
+  box-shadow: inset 0 calc(.45 * var(--u)) 0 rgba(255, 255, 255, .35), 0 calc(.5 * var(--u)) calc(1.2 * var(--u)) calc(-.3 * var(--u)) rgba(70, 20, 140, .3); }
 .round svg { width: calc(3.8 * var(--u)); height: calc(3.8 * var(--u)); stroke-width: 3; filter: drop-shadow(0 calc(.2 * var(--u)) 0 rgba(70, 25, 150, .35)); }
 #btnNav.on { color: #5b33b8; background: radial-gradient(120% 110% at 50% 18%, #fff1b0, #ffd45e 55%, #f0b52e);
-  box-shadow: inset 0 calc(.45 * var(--u)) 0 rgba(255, 255, 255, .5), 0 calc(.75 * var(--u)) 0 #d99a1c, 0 calc(1.5 * var(--u)) calc(2.2 * var(--u)) rgba(70, 20, 140, .3); }
+  box-shadow: inset 0 calc(.45 * var(--u)) 0 rgba(255, 255, 255, .5), 0 calc(1.2 * var(--u)) calc(2 * var(--u)) calc(-.4 * var(--u)) rgba(70, 20, 140, .3); }
 #btnNav.on svg { filter: none; }
 
 /* Lessons | Words panel (Wake the Capybara B's navigation, in this game's purple / yellow) */
@@ -124,9 +126,9 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 .cardnav { position: absolute; z-index: 11; top: var(--cy);   /* the card's middle (user 2026-12-14; the monster it kept clear of is gone) */
   width: calc(.19 * var(--cw)); height: calc(.19 * var(--cw)); margin-top: calc(-.095 * var(--cw));
   border-radius: 50%; background: radial-gradient(100% 100% at 40% 25%, #c29bff, #9b6cf6 55%, #8350ea); color: #fff; display: grid; place-items: center;
-  /* no light inner line along the top (user 2026-12-14 "위에 밝은 보란색 라인 삭제해"), and the soft shadow only
-     below — pulled in by its spread so no purple haze shows above or beside it ("그림자는 밑으로만") */
-  box-shadow: 0 calc(.016 * var(--cw)) 0 #6638c9, 0 calc(.045 * var(--cw)) calc(.03 * var(--cw)) calc(-.022 * var(--cw)) rgba(70, 20, 140, .4);
+  /* seen almost from the front (user 2026-12-14): no solid purple edge underneath, just a soft see-through shadow
+     falling below it (no light line along the top, nothing above — "그림자는 밑으로만") */
+  box-shadow: 0 calc(.024 * var(--cw)) calc(.032 * var(--cw)) calc(-.01 * var(--cw)) rgba(70, 20, 140, .3);
   transition: scale .12s, opacity .3s; }
 .cardnav svg { width: 52%; height: 52%; stroke-width: 3.2; }   /* < > chevrons (user 2026-12-08) */
 .cardnav:active { scale: .9; }
