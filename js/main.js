@@ -461,13 +461,13 @@ function showCard(w, from) {
     { transform: `translate(${dx}px, ${dy}px) scale(.05) rotate(-30deg)`, opacity: 0 },
     { opacity: 1, offset: 0.12 },
     { transform: `translate(0, ${-0.04 * r.height}px) scale(1.06) rotate(4deg)`, offset: 0.68 },
-    { transform: 'translate(0, 0) scale(1) rotate(-1.5deg)', opacity: 1 },
+    { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1 },   // ends square-on (feedback 1st round ⑧: it rested 1.5° tilted)
   ], { duration: 950 * TS, easing: 'cubic-bezier(.22,.85,.3,1)', fill: 'forwards' });
 }
 function hideCard() {
   const r = card.getBoundingClientRect();
   const a = card.animate([
-    { transform: 'translate(0,0) scale(1) rotate(-1.5deg)', opacity: 1 },
+    { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1 },
     { transform: `translate(0, ${0.35 * r.height}px) scale(.2) rotate(12deg)`, opacity: 0 },
   ], { duration: 380 * TS, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
   a.onfinish = () => { card.classList.remove('on'); card.getAnimations().forEach((x) => x.cancel()); };
@@ -520,14 +520,14 @@ async function showPrev() {
   cardBtns(false);
   const r = card.getBoundingClientRect();
   card.getAnimations().forEach((a) => a.cancel());
-  const out = card.animate([{ transform: 'rotate(-1.5deg)', opacity: 1 }, { transform: `translate(${0.55 * r.width}px, 0) rotate(7deg)`, opacity: 0 }],
+  const out = card.animate([{ transform: 'rotate(0deg)', opacity: 1 }, { transform: `translate(${0.55 * r.width}px, 0) rotate(7deg)`, opacity: 0 }],
     { duration: 220 * TS, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
   await out.finished.catch(() => {}); if (my !== gen) return;
   histPos--; shown = hist[histPos];
   fillCard(shown);
   cardWord.classList.add('show');
   card.getAnimations().forEach((a) => a.cancel());
-  card.animate([{ transform: `translate(${-0.55 * r.width}px, 0) rotate(-8deg)`, opacity: 0 }, { transform: 'translate(0, 0) rotate(-1.5deg)', opacity: 1 }],
+  card.animate([{ transform: `translate(${-0.55 * r.width}px, 0) rotate(-8deg)`, opacity: 0 }, { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 }],
     { duration: 380 * TS, easing: 'cubic-bezier(.22,.85,.3,1)', fill: 'forwards' });
   await sleep(450); if (my !== gen) return;
   pulse(cardPic);
