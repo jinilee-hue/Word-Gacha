@@ -73,7 +73,8 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
   filter: drop-shadow(0 calc(.05 * var(--g)) calc(.06 * var(--g)) rgba(110, 50, 160, .28)); animation: bob 3.2s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(calc(-.035 * var(--g))); } }
 
-.start { translate: calc(var(--sx) - 50%) calc(var(--sy) - 50%); padding: 0; background: none; border-radius: 999px;
+/* 30 px lower at 1280×800 (user 2026-12-14 "인트로에 스타트버튼 30px만 내려줘"), scaled with the machine elsewhere */
+.start { translate: calc(var(--sx) - 50%) calc(var(--sy) - 50% + .193 * var(--g)); padding: 0; background: none; border-radius: 999px;
   transition: opacity .3s, filter .2s; }
 /* the user's button art (Downloads/Word Gacha_btn_start.png) */
 .start img { display: block; width: calc(1.95 * var(--g)); height: auto; pointer-events: none;
