@@ -54,73 +54,84 @@ function discProfile(R, y0, y1, r, n = 8) {
   return p;
 }
 
+export const ROOM_3D = false;                     // true = the old 3D room instead of the background picture
 export function buildStage(scene) {
   const g = new THREE.Group();
   scene.add(g);
 
-  // floor
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), clay(PAL.floor, { roughness: 0.85 }));
-  floor.rotation.x = -PI / 2;
-  floor.receiveShadow = true;
-  g.add(floor);
+  // background (user 2026-12-14): the gacha-shop picture behind the canvas (css #app, assets/img/bg-shop.webp) replaces the
+  // 3D room; the machine, monster and capsules stand on its floor, which here is an invisible plane taking their shadows
+  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.ShadowMaterial({ color: '#6b3d8f', opacity: 0.2 }));
+  catcher.rotation.x = -PI / 2;
+  catcher.position.y = STAGE_Y;
+  catcher.receiveShadow = true;
+  g.add(catcher);
+  if (ROOM_3D) {                                   // the old 3D room (purple / yellow walls, arch, yellow round stage)
+    // floor
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), clay(PAL.floor, { roughness: 0.85 }));
+    floor.rotation.x = -PI / 2;
+    floor.receiveShadow = true;
+    g.add(floor);
 
-  // stage: lilac rim disc + yellow top
-  const rim = lathe(discProfile(4.15, -0.05, 0.1, 0.05), PAL.rim);
-  const top = lathe(discProfile(3.75, 0.0, STAGE_Y, 0.08), PAL.stage);
-  rim.scale.z = top.scale.z = 0.6;                  // an oval stage, wider than deep
-  rim.position.z = top.position.z = 0.3;
-  g.add(rim, top);
+    // stage: lilac rim disc + yellow top
+    const rim = lathe(discProfile(4.15, -0.05, 0.1, 0.05), PAL.rim);
+    const top = lathe(discProfile(3.75, 0.0, STAGE_Y, 0.08), PAL.stage);
+    rim.scale.z = top.scale.z = 0.6;                  // an oval stage, wider than deep
+    rim.position.z = top.position.z = 0.3;
+    g.add(rim, top);
 
-  // ── walls (z: far → near) ──
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(80, 30), clay(PAL.purple, { roughness: 0.9 }));
-  back.position.set(0, 10, -9);
-  back.receiveShadow = true;
-  g.add(back);
+    // ── walls (z: far → near) ──
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(80, 30), clay(PAL.purple, { roughness: 0.9 }));
+    back.position.set(0, 10, -9);
+    back.receiveShadow = true;
+    g.add(back);
 
-  // centre: a big yellow panel behind the machine with a purple band on top
-  const cY = panel(roundedRect(6.4, 8.2, 0.25), 0.3, PAL.yellow);
-  cY.position.set(0.9, 4.0, -7.2);
-  g.add(cY);
-  const band = panel(roundedRect(9.5, 1.4, 0.3), 0.3, PAL.purple);
-  band.position.set(0.6, 8.6, -6.6);
-  g.add(band);
+    // centre: a big yellow panel behind the machine with a purple band on top
+    const cY = panel(roundedRect(6.4, 8.2, 0.25), 0.3, PAL.yellow);
+    cY.position.set(0.9, 4.0, -7.2);
+    g.add(cY);
+    const band = panel(roundedRect(9.5, 1.4, 0.3), 0.3, PAL.purple);
+    band.position.set(0.6, 8.6, -6.6);
+    g.add(band);
 
-  // left: a purple wall with a tall arch opening (yellow seen through it) and a lower round-top niche
-  {
-    const s = roundedRect(9.2, 12, 0.3, 0, 0);
-    s.holes.push(archPath(1.6, -3.1, 2.4, 6.4));
-    const w = panel(s, 0.6, PAL.purple, 0.14);
-    w.position.set(-7.4, 4.6, -5.6);
-    g.add(w);
-    const behind = panel(roundedRect(4, 9, 0.2), 0.2, PAL.yellow);
-    behind.position.set(-5.8, 3.6, -6.6);
-    g.add(behind);
-    // a short rounded pillar in front (the "U" shape at the left of the renders)
-    const pill = panel(roundedRect(2.2, 4.4, 1.05), 0.7, PAL.yellow, 0.16);
-    pill.position.set(-7.9, 2.2, -4.2);
-    g.add(pill);
-    const pillBack = panel(roundedRect(3.2, 5.4, 1.5), 0.4, PAL.purpleDeep, 0.12);
-    pillBack.position.set(-7.9, 2.6, -4.8);
-    g.add(pillBack);
-  }
-  // right: a purple strip, then a yellow wall with a big purple round inset
-  {
-    const strip = panel(roundedRect(1.6, 9, 0.3), 0.4, PAL.purple);
-    strip.position.set(4.6, 3.8, -6.2);
-    g.add(strip);
-    const s = roundedRect(8, 11, 0.3);
-    const w = panel(s, 0.6, PAL.yellow, 0.14);
-    w.position.set(9.2, 4.2, -5.6);
-    g.add(w);
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.3, 72), clay(PAL.purpleDeep));
-    disc.rotation.x = PI / 2;
-    disc.position.set(10.2, 4.4, -4.9);
-    disc.receiveShadow = true;
-    g.add(disc);
-    // a low yellow step in front of the right wall
-    const step = panel(roundedRect(5, 1.6, 0.35), 2.0, PAL.yellowDeep, 0.15);
-    step.position.set(9.0, 0.7, -4.4);
-    g.add(step);
+    // left: a purple wall with a tall arch opening (yellow seen through it) and a lower round-top niche
+    {
+      const s = roundedRect(9.2, 12, 0.3, 0, 0);
+      s.holes.push(archPath(1.6, -3.1, 2.4, 6.4));
+      const w = panel(s, 0.6, PAL.purple, 0.14);
+      w.position.set(-7.4, 4.6, -5.6);
+      g.add(w);
+      const behind = panel(roundedRect(4, 9, 0.2), 0.2, PAL.yellow);
+      behind.position.set(-5.8, 3.6, -6.6);
+      g.add(behind);
+      // a short rounded pillar in front (the "U" shape at the left of the renders)
+      const pill = panel(roundedRect(2.2, 4.4, 1.05), 0.7, PAL.yellow, 0.16);
+      pill.position.set(-7.9, 2.2, -4.2);
+      g.add(pill);
+      const pillBack = panel(roundedRect(3.2, 5.4, 1.5), 0.4, PAL.purpleDeep, 0.12);
+      pillBack.position.set(-7.9, 2.6, -4.8);
+      g.add(pillBack);
+    }
+    // right: a purple strip, then a yellow wall with a big purple round inset
+    {
+      const strip = panel(roundedRect(1.6, 9, 0.3), 0.4, PAL.purple);
+      strip.position.set(4.6, 3.8, -6.2);
+      g.add(strip);
+      const s = roundedRect(8, 11, 0.3);
+      const w = panel(s, 0.6, PAL.yellow, 0.14);
+      w.position.set(9.2, 4.2, -5.6);
+      g.add(w);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.3, 72), clay(PAL.purpleDeep));
+      disc.rotation.x = PI / 2;
+      disc.position.set(10.2, 4.4, -4.9);
+      disc.receiveShadow = true;
+      g.add(disc);
+      // a low yellow step in front of the right wall
+      const step = panel(roundedRect(5, 1.6, 0.35), 2.0, PAL.yellowDeep, 0.15);
+      step.position.set(9.0, 0.7, -4.4);
+      g.add(step);
+    }
+
   }
 
   // ── title clouds ──

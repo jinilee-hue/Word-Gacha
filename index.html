@@ -27,22 +27,18 @@
   <button id="nextBtn" class="arrow next" aria-label="Next word">
     <svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
   </button>
-  <img id="hand" src="assets/img/hand.webp" alt="" aria-hidden="true">
   <!-- the yellow knob: a touch area over it (turn it round, or tap) + the hand showing how -->
   <div id="knobHit" role="button" aria-label="Turn the knob"></div>
   <div id="knobHand" aria-hidden="true"><img src="assets/img/hand.webp" alt=""></div>
 
   <div id="dim" aria-hidden="true"></div>
   <!-- word card (PAGE 2) -->
+  <!-- no 🔊 button: a tap anywhere on the card says the word again (feedback ②, 2026-12-14) -->
   <div id="card" aria-live="polite">
     <div class="halo"></div>
     <div class="twinkles"></div>
     <div class="face">
       <div class="pic"><img alt=""></div>
-      <!-- replay between the picture and the word (user 2026-12-08) -->
-      <button class="spk" aria-label="Play the word again">
-        <svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>
-      </button>
       <div class="word"></div>
     </div>
   </div>

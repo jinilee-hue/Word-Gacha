@@ -6,7 +6,7 @@
 // Top bar: Lessons (current lesson and the 4 before it; ?lesson=N sets the current lesson, default 5) · Words (n / N) · X.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildStage, STAGE_Y } from './stage.js';
+import { buildStage, STAGE_Y, ROOM_3D } from './stage.js';
 import { buildMachine, BALL_COLS } from './machine.js';
 import { buildMonster } from './monster.js';
 import { buildFx, buildConfetti } from './fx.js';
@@ -29,7 +29,7 @@ const CUR = clamp(parseInt(qs.get('lesson'), 10) || 5, 1, LESSONS.length);   // 
 const DEBUG = qs.has('debug');
 
 // ── renderer / scene ─────────────────────────────────────────────────────────────────────────────────────
-const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: DEBUG });
+const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: DEBUG });
 renderer.setPixelRatio(min(2, window.devicePixelRatio || 1));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -38,7 +38,8 @@ if ('transmissionResolutionScale' in renderer) renderer.transmissionResolutionSc
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#c98cf2');
+scene.background = ROOM_3D ? new THREE.Color('#c98cf2') : null;   // the background picture shows through (css #app)
+renderer.setClearColor(0x000000, 0);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.7;
@@ -46,6 +47,7 @@ const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 120);
 
 let stage, machine, monster, fx, confetti;
 const MACHINE_AT = new THREE.Vector3(0, STAGE_Y, -0.3);
+const MONSTER = false;                            // feedback ⑥ (2026-12-14): no monster on screen
 const MON = { home: new THREE.Vector3(-2.2, STAGE_Y, 0.45), card: new THREE.Vector3(-2.25, STAGE_Y, 1.0), scale: 0.72 };   // further back = higher on screen (user 2026-12-08)   // smaller (user 2026-12-08)
 const monPos = MON.home.clone();
 let monHop = 0, talking = false;
@@ -57,7 +59,7 @@ function tween(dur, fn) { return new Promise((res) => tweens.push({ t: 0, dur, f
 
 // ── state ──
 let L = LESSONS.findIndex((l) => l.n === CUR);
-let wi = 0, state = 'boot', gen = 0, firstSpin = true, idleT = 0, taken = null, armT = 0, rattleT = 0;
+let wi = 0, state = 'boot', gen = 0, idleT = 0, taken = null, armT = 0, rattleT = 0;
 let camX = 0, camXTo = 0, panX = 1.6, dist = 10;
 const lesson = () => LESSONS[L];
 const word = () => lesson().words[wi];
@@ -93,7 +95,7 @@ function placeCamera() {
 
 // anchors: HUD pieces that sit on the machine
 const anchors = {
-  logo: new THREE.Vector3(0, 3.5, -0.3), start: new THREE.Vector3(0, 2.18, 1.0),     // a clear gap under the logo (user 2026-12-08)
+  start: new THREE.Vector3(0, 2.18, 1.0),
   prev: new THREE.Vector3(), next: new THREE.Vector3(), knob: new THREE.Vector3(),
 };
 function updateAnchors() {
@@ -101,28 +103,25 @@ function updateAnchors() {
   app.style.setProperty('--g', (b.x - a.x).toFixed(1) + 'px');
   machine.arrowWorld(anchors.prev, -1); machine.arrowWorld(anchors.next, 1); machine.knobWorld(anchors.knob);
   const p = (k) => toScreen(anchors[k]);
-  const lo = p('logo'), st = p('start'), pr = p('prev'), nx = p('next'), kn = p('knob');
+  const st = p('start'), pr = p('prev'), nx = p('next'), kn = p('knob');
   const kr = toScreen(v3.copy(anchors.knob).setX(anchors.knob.x + machine.knobRadius)).x - kn.x;
   knobC.x = kn.x; knobC.y = kn.y;
   app.style.setProperty('--kx', kn.x.toFixed(1) + 'px'); app.style.setProperty('--ky', kn.y.toFixed(1) + 'px');
   app.style.setProperty('--kr', kr.toFixed(1) + 'px');
-  app.style.setProperty('--lx', lo.x.toFixed(1) + 'px'); app.style.setProperty('--ly', lo.y.toFixed(1) + 'px');
   app.style.setProperty('--sx', st.x.toFixed(1) + 'px'); app.style.setProperty('--sy', st.y.toFixed(1) + 'px');
-  app.style.setProperty('--hx', st.x.toFixed(1) + 'px'); app.style.setProperty('--hy', (st.y + 4).toFixed(1) + 'px');
   $('#prevBtn').style.setProperty('--ax', pr.x.toFixed(1) + 'px'); $('#prevBtn').style.setProperty('--ay', pr.y.toFixed(1) + 'px');
   $('#nextBtn').style.setProperty('--ax', nx.x.toFixed(1) + 'px'); $('#nextBtn').style.setProperty('--ay', nx.y.toFixed(1) + 'px');
 }
 
 // ── HUD ──
-const startBtn = $('#startBtn'), logo = $('#logo'), prevBtn = $('#prevBtn'), nextBtn = $('#nextBtn'), hand = $('#hand');
+const startBtn = $('#startBtn'), logo = $('#logo'), prevBtn = $('#prevBtn'), nextBtn = $('#nextBtn');
 const card = $('#card'), cardPic = card.querySelector('.pic'), cardImg = card.querySelector('.pic img'), cardWord = card.querySelector('.word');
-const spk = card.querySelector('.spk'), backBtn = $('#backBtn'), dim = $('#dim');
+const backBtn = $('#backBtn'), dim = $('#dim');
 const cardPrev = $('#cardPrev'), cardNext = $('#cardNext');
 // cards seen this round (◀ walks back through them; a lesson / word pick or the START screen starts a new list)
 let hist = [], histPos = -1, shown = null;
-// card buttons: 🔊 in the card; ◀ (only when there is a card before this one) and ▶ outside it
+// card buttons outside the card: ◀ (only when there is a card before this one) and ▶
 function cardBtns(on) {
-  spk.classList.toggle('off', !on);
   cardNext.classList.toggle('off', !on);
   cardPrev.classList.toggle('off', !(on && histPos > 0));
 }
@@ -281,7 +280,6 @@ function arm() {
   gen++;
   state = 'armed'; armT = 0;
   A.unlock(); A.sfx.tap();
-  firstSpin = false; hand.classList.remove('on');
   A.preload([word().w]);
   startBtn.classList.remove('idle'); startBtn.classList.add('boom');
   logo.classList.add('small');
@@ -541,6 +539,7 @@ async function showPrev() {
 // lines run silently on their own timers and the sound comes in from the first touch on (unlock on any pointerdown).
 const skipBtn = $('#skipBtn'), demoHand = $('#demoHand'), btnSound = $('#btnSound');
 const lang = qs.get('lang') === 'en' ? 'en' : 'ko';
+const HOWTO = false;                              // feedback ① (2026-12-14): no how-to voice intro
 let introHook = null, introId = 0, introRunning = false;
 window.addEventListener('pointerdown', () => A.unlock(), { capture: true });
 const line = (key) => A.say(`assets/voice/${lang}_${key}.mp3`, (on) => monster.talk(on));
@@ -606,7 +605,7 @@ function endIntro() {
   handOff(); knobHand.classList.remove('on');
   skipBtn.classList.add('hide');
   hardReset(); wi = 0; updateCounter();
-  firstSpin = true; idleT = 0;
+  idleT = 0;
 }
 skipBtn.addEventListener('click', (e) => { e.stopPropagation(); A.stopVoice(); monster.talk(false); A.sfx.tap(); endIntro(); });
 btnSound.addEventListener('click', () => {
@@ -623,16 +622,15 @@ prevBtn.addEventListener('click', () => { if (!introRunning) step(-1); });
 nextBtn.addEventListener('click', () => { if (!introRunning) step(1); });
 backBtn.addEventListener('click', () => goBack());
 card.querySelector('.face').addEventListener('click', () => { if (!introRunning) replay(); });
-spk.addEventListener('click', (e) => { e.stopPropagation(); if (!introRunning) replay(); });
 cardNext.addEventListener('click', (e) => { e.stopPropagation(); if (!introRunning) goBack(); });
 cardPrev.addEventListener('click', (e) => { e.stopPropagation(); if (!introRunning) showPrev(); });
 // X (user 2026-12-08): with a card up it closes the card → the machine (next word, turn the knob again);
-// at the machine it plays the intro again (which ends on START). During the intro the intro drives it (SKIP is there).
+// at the machine it plays the intro again (which ends on START) — without the intro (HOWTO false) it goes back to START.
 $('#exitBtn').addEventListener('click', () => {
   closeNav(); A.unlock();
   if (introRunning) return;
   if (state === 'card' || state === 'cardIdle') { goBack(); return; }
-  if (state === 'ready' || state === 'armed') { A.sfx.tap(); playIntro(); }
+  if (state === 'ready' || state === 'armed') { A.sfx.tap(); if (HOWTO) playIntro(); else hardReset(); }
 });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 $('#gl').addEventListener('click', (e) => {
@@ -687,7 +685,6 @@ function frame(now) {
   monster.render();
   if (state === 'ready') {
     idleT += dt;
-    hand.classList.toggle('on', firstSpin && idleT > 3.5 && !introRunning);
   }
   if (state === 'armed') {                                   // balls tumbling: rattle now and then, show how to turn the knob
     armT += dt; rattleT += dt;
@@ -698,15 +695,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-// ── boot (the clay meshes take a moment; the loading dots show meanwhile) ──
-async function boot() {
-  await document.fonts.load('800 40px Baloo2').catch(() => {});
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  stage = buildStage(scene);
-  machine = buildMachine(renderer);
-  machine.group.position.copy(MACHINE_AT);
-  scene.add(machine.group);
-  // the monster: 3D clay after the user's references (js/monster.js) — sits & waves, claps, jumps up, thumbs up
+function buildMonsterIn() {
   const mon = buildMonster();
   mon.group.scale.setScalar(MON.scale);
   scene.add(mon.group);
@@ -741,6 +730,19 @@ async function boot() {
     scene.add(m);
     return m;
   })();
+}
+
+// ── boot (the clay meshes take a moment; the loading dots show meanwhile) ──
+async function boot() {
+  await document.fonts.load('800 40px Baloo2').catch(() => {});
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  stage = buildStage(scene);
+  machine = buildMachine(renderer);
+  machine.group.position.copy(MACHINE_AT);
+  scene.add(machine.group);
+  // the monster: 3D clay after the user's references (js/monster.js) — sits & waves, claps, jumps up, thumbs up
+  if (MONSTER) buildMonsterIn();
+  else monster = { idle() {}, clap() {}, cheer() {}, update() {}, voice() {}, render() {}, talk: (on) => { talking = on; }, mouth: () => 0 };
   fx = buildFx(scene);
   confetti = buildConfetti($('#confetti'));
   layout();
@@ -755,8 +757,10 @@ async function boot() {
   startBtn.classList.add('hide');
   prevBtn.classList.add('hide'); nextBtn.classList.add('hide');
   monster.idle();
-  if (qs.has('nointro')) { state = 'ready'; startBtn.classList.remove('hide'); prevBtn.classList.remove('hide'); nextBtn.classList.remove('hide'); startBtn.classList.add('idle'); }
-  else setTimeout(() => playIntro(), 700);
+  if (!HOWTO || qs.has('nointro')) {
+    state = 'ready'; startBtn.classList.remove('hide'); prevBtn.classList.remove('hide'); nextBtn.classList.remove('hide'); startBtn.classList.add('idle');
+    if (!qs.has('nointro')) A.bgm(true);           // the music as the page opens (or from the first touch if the browser holds sound)
+  } else setTimeout(() => playIntro(), 700);
   requestAnimationFrame((t) => { last = t; frame(t); });
   setTimeout(() => { $('#loading').classList.add('gone'); }, 120);
   if (DEBUG) Object.assign(window, { WG: { spin, goBack, step, pickLesson, pickWord, playIntro, endIntro, state: () => state, machine, monster, camera, scene, audio: A } });

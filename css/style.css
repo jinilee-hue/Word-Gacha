@@ -12,7 +12,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #c98cf2; font-family: var(--font); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 button { font: inherit; border: 0; padding: 0; background: none; cursor: pointer; color: inherit; }
 svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-#app { position: fixed; inset: 0; overflow: hidden; }
+#app { position: fixed; inset: 0; overflow: hidden; background: #f3e6c9 url('../assets/img/bg-shop.webp') center / cover no-repeat; }   /* gacha-shop picture (user 2026-12-14) */
 #gl, #confetti { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #gl { cursor: pointer; }
 #confetti { pointer-events: none; z-index: 12; }
@@ -62,15 +62,14 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 .nav-item.sel { background: #ffd45e; font-weight: 800; color: #3d2a6e; }
 .nav-item.sel .no { background: #8b5cf6; color: #fff; }
 
-/* ── title over the globe ── */
-#logo, #startBtn, .arrow, #hand { position: absolute; left: 0; top: 0; z-index: 8; will-change: transform; }
-#logo { pointer-events: none; text-align: center; translate: calc(var(--lx) - 50%) calc(var(--ly) - 50%); transform-origin: 50% 0;
+/* ── title (top-left corner, feedback ④ 2026-12-14) · START over the globe ── */
+#logo, #startBtn, .arrow { position: absolute; left: 0; top: 0; z-index: 8; will-change: transform; }
+#logo { pointer-events: none; left: calc(2.4 * var(--u)); top: calc(1.6 * var(--u)); transform-origin: 0 0;
   transition: opacity .45s, scale .5s cubic-bezier(.3, 1.3, .5, 1); }
-#logo.small { scale: .7; }                            /* after START the logo steps back (user 2026-12-08) */
-/* logo (with its own clouds & sparkles) = 2.9 world units wide over the globe */
-#logo img { display: block; width: calc(2.9 * var(--g)); height: auto;
-  filter: drop-shadow(0 calc(.05 * var(--g)) calc(.06 * var(--g)) rgba(110, 50, 160, .28)); animation: bob 3.2s ease-in-out infinite; }
-@keyframes bob { 50% { transform: translateY(calc(-.035 * var(--g))); } }
+#logo.small { scale: .7; }                            /* after START the logo steps back into the corner (user 2026-12-08) */
+#logo img { display: block; width: calc(34 * var(--u)); height: auto;
+  filter: drop-shadow(0 calc(.55 * var(--u)) calc(.7 * var(--u)) rgba(110, 50, 160, .28)); animation: bob 3.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(calc(-.4 * var(--u))); } }
 
 .start { translate: calc(var(--sx) - 50%) calc(var(--sy) - 50%); padding: 0; background: none; border-radius: 999px;
   transition: opacity .3s, filter .2s; }
@@ -90,10 +89,6 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 .arrow:focus-visible { outline: 3px solid #fff3a8; outline-offset: 2px; }
 .hide { opacity: 0 !important; pointer-events: none !important; }
 
-#hand { width: calc(.6 * var(--g)); pointer-events: none; translate: calc(var(--hx) - 37.5%) var(--hy); transform-origin: 37.5% 0; opacity: 0; transition: opacity .3s; z-index: 9;
-  filter: drop-shadow(0 calc(.05 * var(--g)) calc(.06 * var(--g)) rgba(60, 20, 90, .3)); }
-#hand.on { opacity: 1; animation: handTap 1.1s ease-in-out infinite; }
-@keyframes handTap { 0%, 100% { transform: translate(calc(.05 * var(--g)), calc(.12 * var(--g))); } 45%, 55% { transform: scale(.92); } }
 
 /* ── word card ── */
 #card { position: absolute; z-index: 10; left: var(--cx); top: var(--cy); width: var(--cw); height: var(--ch); margin: calc(var(--ch) / -2) 0 0 calc(var(--cw) / -2);
@@ -120,14 +115,6 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 #card .word.svg .x { fill: var(--d); }
 #card .word.svg .f { fill: var(--c); }
 @keyframes letterIn { to { opacity: 1; transform: none; } }
-#card .spk { position: relative; flex: 0 0 auto; margin-top: calc(.03 * var(--cw)); width: calc(.15 * var(--cw)); height: calc(.15 * var(--cw)); border-radius: 50%;
-  background: radial-gradient(100% 100% at 40% 25%, #ffb072, #ff8a3d 55%, #f0701f); color: #fff; display: grid; place-items: center;
-  box-shadow: inset 0 calc(.008 * var(--cw)) 0 rgba(255, 255, 255, .5), 0 calc(.016 * var(--cw)) 0 #d55a15, 0 calc(.03 * var(--cw)) calc(.04 * var(--cw)) rgba(140, 50, 20, .35);
-  transition: scale .12s, opacity .3s; }
-#card .spk svg { width: 54%; height: 54%; stroke-width: 2.4; }
-#card .spk svg path:first-child { fill: #fff; }
-#card .spk:active { scale: .9; }
-#card .spk.off { opacity: 0; pointer-events: none; }
 /* ◀ ▶ outside the card, either side, centred on it (user 2026-12-08); same purple jelly as the old in-card button */
 .cardnav { position: absolute; z-index: 11; top: calc(var(--cy) - var(--ch) * .1);   /* a little above the middle, clear of the monster */
   width: calc(.19 * var(--cw)); height: calc(.19 * var(--cw)); margin-top: calc(-.095 * var(--cw));
