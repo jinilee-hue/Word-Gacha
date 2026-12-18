@@ -37,6 +37,11 @@ def trim_alpha(im, pad=0.02):
     m = round(pad * max(box[2] - box[0], box[3] - box[1]))
     return im.crop((max(0, box[0] - m), max(0, box[1] - m), min(im.width, box[2] + m), min(im.height, box[3] + m)))
 
+# words the plan's sheet lists but the game leaves out (lesson, word) — feedback round 1 ⑨ (2026-12-14): 'did' can't be shown
+# as a picture, and this game only uses target-sound words whose meaning a picture shows
+DROP = {(10, 'did')}
+
+
 def read_sheet(offline):
     if not offline:
         CSV.write_bytes(urllib.request.urlopen(SHEET, timeout=30).read())
@@ -50,6 +55,8 @@ def read_sheet(offline):
         name = r['Target Phonics'].strip()
         if len(name) == 3 and name[1] == ' ':           # "M m" → "Mm" (the plan's "Lesson 1: Mm")
             name = name[0] + name[2]
+        if (n, w) in DROP:
+            continue
         les = lessons.setdefault(n, {'n': n, 'name': name, 'words': []})
         if w not in [x['w'] for x in les['words']]:
             les['words'].append({'w': w, 'no': int(r['No.'])})

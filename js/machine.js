@@ -27,7 +27,6 @@ const BASE = { y0: 0.16, y1: 1.36, r0: 1.1, r1: 0.98, rc: 0.14 };
 const GLOBE = { y: 2.51, rx: 1.3, ry: 1.17 };
 const CHUTE = { w: 0.32, h: 0.52, y0: 0.17 };
 export const KNOB = { y: 1.04, s: 1.08 };                 // knob centre height, size
-export const ARROW = { x: 0.7, y: 0.5 };                   // ◀ ▶ on the base, either side of the chute
 const frontZ = (y) => BASE.r0 + (BASE.r1 - BASE.r0) * clamp((y - BASE.y0) / (BASE.y1 - BASE.y0), 0, 1);
 
 function fBaseShell(x, y, z) {
@@ -92,17 +91,6 @@ function fTop(x, y, z) {               // lid disc + dome
 function fNeck(x, y, z) {
   const r = hypot(x, z);
   return SDF.roundBox(r, y, 0, 0, 1.41, 0, 0.92, 0.08, 10, 0.06);
-}
-// ◀ ▶ buttons on the base (user 2026-12-08: "기계랑 어울리는 버튼"): a coral clay disc like the foot plate, a white raised
-// chevron; facing +z, centre at the origin; the left one points left (-x)
-function fArrowBtn(x, y, z) {
-  const r = hypot(x, y);
-  let d = SDF.roundBox(r, z, 0, 0, 0.0, 0, 0.17, 0.05, 10, 0.04);
-  d = SDF.smax(d, -SDF.roundBox(r, z, 0, 0, 0.07, 0, 0.125, 0.03, 10, 0.02), 0.015);     // shallow dish
-  return SDF.smin(d, fChevron(x, y, z), 0.01);
-}
-function fChevron(x, y, z) {
-  return min(SDF.capsule(x, y, z, 0.04, 0.065, 0.04, -0.035, 0, 0.04, 0.028), SDF.capsule(x, y, z, -0.035, 0, 0.04, 0.04, -0.065, 0.04, 0.028));
 }
 function fKnob(x, y, z) {             // knob facing +z, centre at origin
   const r = hypot(x, y);
@@ -239,25 +227,6 @@ export function buildMachine(renderer) {
   const knobPivot = new THREE.Group();
   knobPivot.position.set(0, KNOB.y, frontZ(KNOB.y) - 0.03);   // centre front, facing out (plan: gacha button in the middle)
   knobPivot.scale.setScalar(KNOB.s);
-  const arrowGeo = mesh(fArrowBtn, [-0.24, -0.24, -0.1, 0.24, 0.24, 0.12], 0.008, {
-    color: (x, y, z, o) => {
-      const white = smooth(0.012, -0.004, fChevron(x, y, z)), side = smooth(0.03, -0.03, z);
-      const c = lin(COL.coral), d = lin('#de7880'), w = lin('#fffaf2');
-      for (let i = 0; i < 3; i++) { const v = c[i] + (d[i] - c[i]) * side * 0.7; o[i] = v + (w[i] - v) * white; }
-    },
-  });
-  const arrowBtns = {};
-  for (const side of [-1, 1]) {
-    const g = new THREE.Group();
-    const r = frontZ(ARROW.y), x = side * ARROW.x, z = Math.sqrt(r * r - x * x);
-    g.position.set(x, ARROW.y, z - 0.035);
-    g.lookAt(x * 2, ARROW.y + 0.1, z * 2);                 // face out along the base's normal (it narrows to the top)
-    const m = new THREE.Mesh(arrowGeo, clay({ vertexColors: true, roughness: 0.38 }));
-    if (side > 0) m.scale.x = -1;                         // ▶
-    m.castShadow = true;
-    g.add(m); group.add(g);
-    arrowBtns[side] = { g, m, t: -1 };
-  }
   const knob = new THREE.Mesh(mesh(fKnob, [-0.36, -0.36, -0.06, 0.36, 0.36, 0.22], 0.012, {
     color: (x, y, z, o) => { const c = lin(z > 0.1 && hypot(x, y) < 0.23 ? COL.knob : COL.knobDeep); const k2 = lin(COL.knob); const t = smooth(0.0, 0.1, z); for (let i = 0; i < 3; i++) o[i] = c[i] + (k2[i] - c[i]) * t; },
   }), clay({ vertexColors: true, roughness: 0.32 }));
@@ -338,11 +307,9 @@ export function buildMachine(renderer) {
 
   // simple sphere physics in the globe
   const tmp = new THREE.Vector3(), ax = new THREE.Vector3(), q = new THREE.Quaternion();
-  let stir = 0, active = 0, spinDir = 1, swirlT = 0;
+  let stir = 0, active = 0;
   function step(dt) {
-    // ◀ ▶ (user 2026-12-08 "좌우버튼 눌러도 뭐 바뀌는게 없어서"): for a moment the balls go round that way, low and together
-    // the way stays the last arrow's after the push too (it used to fall back to the left: "조금 돌다가 다시 왼쪽으로 도는데")
-    const sw = swirlT > 0, dir = spinDir, spin = sw ? 10 : 7, jit = sw ? 4 : 9, lift = sw ? 0.3 : 1;
+    const dir = 1, spin = 7, jit = 9, lift = 1;            // (the ◀ ▶ that swirled them one way are gone: feedback 2-①)
     const g = -9.8;
     for (const b of balls) {
       if (b.hidden) continue;
@@ -493,7 +460,12 @@ export function buildMachine(renderer) {
   function skinDecor(letters) {
     closed.forEach((c, i) => {
       c.mesh.material.map?.dispose();
-      c.mesh.material.map = ballTexture(c.cols[0], c.cols[1], letters[i] || 'a');
+      // no mip levels (feedback 2-②: on a reviewer's device this capsule came out dark — black at both poles, a dark rim and
+      // triangle-shaped blotches, the signs of the GPU's smaller copies of the texture going wrong; not seen here). It
+      // lies still and close, so the full-size texture alone reads clean.
+      const t = ballTexture(c.cols[0], c.cols[1], letters[i] || 'a');
+      t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1;
+      c.mesh.material.map = t;
       c.mesh.material.needsUpdate = true;
     });
   }
@@ -508,8 +480,6 @@ export function buildMachine(renderer) {
 
   function update(t, dt) {
     if (hold > 0) { stir = max(stir, hold); active = max(active, 0.5); }   // START pressed: balls keep tumbling
-    for (const k of [-1, 1]) { const ab = arrowBtns[k]; if (ab.t >= 0) { ab.t += dt; ab.m.position.z = -0.045 * sin(min(1, ab.t / 0.22) * PI); if (ab.t > 0.22) { ab.t = -1; ab.m.position.z = 0; } } }
-    swirlT = max(0, swirlT - dt);
     if (active > 0) {
       const sub = 3;
       for (let i = 0; i < sub; i++) step(min(dt, 1 / 30) / sub);
@@ -530,8 +500,6 @@ export function buildMachine(renderer) {
     group, update, setLetters, capsule: cap, capTop, capBot, CR, globe,
     knobWorld: (v) => knobPivot.getWorldPosition(v),
     knobRadius: 0.25 * KNOB.s,
-    // ◀ ▶ spots on the curved base face (side -1 / +1), machine-local → world
-    arrowWorld: (v, side) => { const r = frontZ(ARROW.y); v.set(side * ARROW.x, ARROW.y, Math.sqrt(r * r - ARROW.x * ARROW.x)); return group.localToWorld(v); },
     globeWorld: (v) => { v.set(0, GLOBE.y, 0); return group.localToWorld(v); },
     chuteWorld: (v) => { v.set(0, 0.36, frontZ(0.3) + 0.1); return group.localToWorld(v); },
     knobMesh: knob, hitMeshes: [base, globe, knob, top, neck, plate],
@@ -540,11 +508,7 @@ export function buildMachine(renderer) {
     turn(a0 = 0) { knobFrom = min(a0, PI * 2); knobDur = max(0.35, 1.0 * (1 - knobFrom / (PI * 2))); knobT = 0; stir = 1.1; active = 2.6; },
     setKnob(a) { if (knobT < 0) knob.rotation.z = -knobSpin - a; },     // a hand turning it (rad, clockwise)
     stirHold(v) { hold = v; },
-    pressArrow(side) { arrowBtns[side].t = 0; },
-    arrowMeshes: () => [arrowBtns[-1].m, arrowBtns[1].m],
     jiggle() { stir = 0.35; active = max(active, 1.2); },
-    // dir +1 = the front balls run to the LEFT (◀), -1 = to the right (▶)
-    swirl(dir) { spinDir = dir; swirlT = 1.3; stir = max(stir, 0.95); active = max(active, 2.2); },
     // hide the lowest ball (it went down the chute); bring it back later
     takeBall() {
       let low = null;

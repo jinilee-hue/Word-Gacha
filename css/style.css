@@ -67,11 +67,11 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 
 /* ── title: over the globe on the START screen; after START it moves to the top-left corner (feedback ④ + user 2026-12-14
    "갸챠 인트로에서는 원래대로 로고 위치 가운데로") ── */
-#logo, #startBtn, .arrow { position: absolute; left: 0; top: 0; z-index: 8; will-change: transform; }
+#logo, #startBtn { position: absolute; left: 0; top: 0; z-index: 8; will-change: transform; }
 /* START screen: logo and START 30 px lower again at 1280×800 (user 2026-12-14 "인트로에 로고와 스타트 버튼 30px 밑으로") */
 #logo { pointer-events: none; text-align: center; translate: calc(var(--lx) - 50%) calc(var(--ly) - 50% + .193 * var(--g)); transform-origin: 0 0;
   transition: opacity .45s, translate .6s cubic-bezier(.4, 0, .2, 1), scale .6s cubic-bezier(.4, 0, .2, 1); }
-#logo.corner { translate: calc(2.6 * var(--u)) calc(2.2 * var(--u)); scale: var(--lcs); }   /* --lcs: 17.6u wide (main.js) */
+#logo.corner { translate: calc(2.6 * var(--u)) calc(2.2 * var(--u)); scale: var(--lcs); z-index: 20; }   /* over the card's dim, like ☰ 🔊 ✕ (feedback 2-③) */   /* --lcs: 17.6u wide (main.js) */
 /* logo (with its own clouds & sparkles) = 2.9 world units wide over the globe */
 #logo img { display: block; width: calc(2.9 * var(--g)); height: auto;
   filter: drop-shadow(0 calc(.05 * var(--g)) calc(.06 * var(--g)) rgba(110, 50, 160, .28)); animation: bob 3.2s ease-in-out infinite; }
@@ -89,11 +89,6 @@ svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; s
 .start.boom { animation: boom .45s ease-out forwards; }
 @keyframes boom { 30% { scale: 1.18; filter: brightness(1.2); } 100% { scale: 1.5; opacity: 0; filter: brightness(1.6) blur(2px); } }
 
-/* ◀ ▶: the buttons are clay in the 3D machine; these are their (invisible) touch areas */
-.arrow { transform: translate(calc(var(--ax) - 50%), calc(var(--ay) - 50%)); width: calc(.5 * var(--g)); height: calc(.5 * var(--g)); border-radius: 50%;
-  background: none; color: transparent; transition: opacity .3s; }
-.arrow svg { display: none; }
-.arrow:focus-visible { outline: 3px solid #fff3a8; outline-offset: 2px; }
 .hide { opacity: 0 !important; pointer-events: none !important; }
 
 

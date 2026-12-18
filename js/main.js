@@ -96,14 +96,14 @@ function placeCamera() {
 // anchors: HUD pieces that sit on the machine
 const anchors = {
   logo: new THREE.Vector3(0, 3.5, -0.3), start: new THREE.Vector3(0, 2.18, 1.0),     // a clear gap under the logo (user 2026-12-08)
-  prev: new THREE.Vector3(), next: new THREE.Vector3(), knob: new THREE.Vector3(),
+  knob: new THREE.Vector3(),
 };
 function updateAnchors() {
   const a = toScreen(v3.set(0, 2.71, -0.3)), b = toScreen(v3.set(1, 2.71, -0.3));
   app.style.setProperty('--g', (b.x - a.x).toFixed(1) + 'px');
-  machine.arrowWorld(anchors.prev, -1); machine.arrowWorld(anchors.next, 1); machine.knobWorld(anchors.knob);
+  machine.knobWorld(anchors.knob);
   const p = (k) => toScreen(anchors[k]);
-  const lo = p('logo'), st = p('start'), pr = p('prev'), nx = p('next'), kn = p('knob');
+  const lo = p('logo'), st = p('start'), kn = p('knob');
   const kr = toScreen(v3.copy(anchors.knob).setX(anchors.knob.x + machine.knobRadius)).x - kn.x;
   knobC.x = kn.x; knobC.y = kn.y;
   app.style.setProperty('--kx', kn.x.toFixed(1) + 'px'); app.style.setProperty('--ky', kn.y.toFixed(1) + 'px');
@@ -111,12 +111,10 @@ function updateAnchors() {
   app.style.setProperty('--lx', lo.x.toFixed(1) + 'px'); app.style.setProperty('--ly', lo.y.toFixed(1) + 'px');
   app.style.setProperty('--lcs', (17.6 * min(H / 100, W / 177.78) / (2.9 * (b.x - a.x))).toFixed(4));   // corner logo = 17.6u wide (user 2026-12-14 "게임화면에서 로고는 작게", then 80 % of that)
   app.style.setProperty('--sx', st.x.toFixed(1) + 'px'); app.style.setProperty('--sy', st.y.toFixed(1) + 'px');
-  $('#prevBtn').style.setProperty('--ax', pr.x.toFixed(1) + 'px'); $('#prevBtn').style.setProperty('--ay', pr.y.toFixed(1) + 'px');
-  $('#nextBtn').style.setProperty('--ax', nx.x.toFixed(1) + 'px'); $('#nextBtn').style.setProperty('--ay', nx.y.toFixed(1) + 'px');
 }
 
 // ── HUD ──
-const startBtn = $('#startBtn'), logo = $('#logo'), prevBtn = $('#prevBtn'), nextBtn = $('#nextBtn');
+const startBtn = $('#startBtn'), logo = $('#logo');
 const card = $('#card'), cardPic = card.querySelector('.pic'), cardImg = card.querySelector('.pic img'), cardWord = card.querySelector('.word');
 const backBtn = $('#backBtn'), dim = $('#dim');
 const cardPrev = $('#cardPrev'), cardNext = $('#cardNext');
@@ -149,8 +147,10 @@ startBtn.innerHTML = '<img src="assets/img/btn_start.webp" alt="" draggable="fal
   });
 }
 
-function setPanel(on) {                    // PAGE 1 pieces
-  for (const e of [logo, startBtn, prevBtn, nextBtn]) e.classList.toggle('hide', !on);
+// PAGE 1 pieces. The logo is not one of them any more: it stays in the corner through the card too (feedback 2-③
+// "카드가 나오면 로고가 사라지고 … 계속 로고가 있는 게 좋을 거 같습니다")
+function setPanel(on) {
+  startBtn.classList.toggle('hide', !on);
   stage?.clouds && (stage.clouds.userData.to = on ? 1 : 0);
 }
 function updateCounter() { if (navOpen) renderNav(); }
@@ -273,15 +273,6 @@ function pickLesson(i) {
   machine.jiggle();
 }
 function pickWord(i) { hardReset(); wi = i; updateCounter(); machine.jiggle(); A.sfx.tick(); }
-function step(d) {
-  if (state !== 'ready' && state !== 'armed') return;
-  A.unlock(); A.sfx.tick();
-  machine.pressArrow(d < 0 ? -1 : 1);
-  const n = lesson().words.length;
-  wi = (wi + d + n) % n;
-  updateCounter();
-  machine.swirl(d < 0 ? 1 : -1);                   // the balls go round the way of the arrow
-}
 
 let monFrom = new THREE.Vector3(), monTo = new THREE.Vector3(), monT = 1, monDur = 1, monHopH = 0.3;
 function monsterTo(p, dur, hop = 0.3) { monFrom.copy(monPos); monTo.copy(p); monT = 0; monDur = dur; monHopH = hop; }
@@ -295,7 +286,6 @@ function arm() {
   A.preload([word().w]);
   startBtn.classList.remove('idle'); startBtn.classList.add('boom');
   logo.classList.add('corner');
-  prevBtn.classList.add('hide'); nextBtn.classList.add('hide');
   monster.clap();
   machine.stirHold(0.55);
   // no ball rattle (feedback ⑤, 2026-12-14: it clashed with the music) — the knob's ratchet and the capsule's sounds stay
@@ -583,7 +573,7 @@ async function playIntro() {
   A.unlock(); skipBtn.classList.remove('hide');
   A.bgm(btnSound.classList.contains('off') ? false : true);
   hardReset(); wi = 0; updateCounter();
-  startBtn.classList.add('hide'); prevBtn.classList.add('hide'); nextBtn.classList.add('hide');
+  startBtn.classList.add('hide');
   state = 'intro';
   await sleep(400); if (!live()) return;
   await line('hello'); if (!live()) return;
@@ -642,8 +632,6 @@ btnSound.addEventListener('click', () => {
 // ── input ──
 startBtn.addEventListener('click', () => { if (!introRunning) arm(); });
 // during the intro the game's own controls are the intro's — a child's taps must not start a second turn or word
-prevBtn.addEventListener('click', () => { if (!introRunning) step(-1); });
-nextBtn.addEventListener('click', () => { if (!introRunning) step(1); });
 backBtn.addEventListener('click', () => goBack());
 card.querySelector('.face').addEventListener('click', () => { if (!introRunning) replay(); });
 cardNext.addEventListener('click', (e) => { e.stopPropagation(); if (!introRunning) goBack(true); });
@@ -662,7 +650,6 @@ $('#gl').addEventListener('click', (e) => {
   if (introRunning) return;
   ndc.set(e.clientX / W * 2 - 1, -(e.clientY / H) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  if (state === 'ready' || state === 'armed') { const hit = ray.intersectObjects(machine.arrowMeshes(), false)[0]; if (hit) { step(hit.object.scale.x < 0 ? 1 : -1); return; } }
   if (state === 'ready' && ray.intersectObjects(machine.hitMeshes, false).length) { arm(); return; }
   if (state === 'armed' && ray.intersectObject(machine.knobMesh, false).length) { turnKnob(0); return; }
 });
@@ -670,8 +657,8 @@ window.addEventListener('keydown', (e) => {
   if (introRunning) { if (e.key === 'Escape' && navOpen) closeNav(); return; }
   if (e.key === 'Escape') { if (navOpen) closeNav(); else goBack(); }
   else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (state === 'ready') arm(); else if (state === 'armed') turnKnob(0); else if (state === 'cardIdle') replay(); }
-  else if (e.key === 'ArrowLeft') { if (state === 'cardIdle') showPrev(); else step(-1); }
-  else if (e.key === 'ArrowRight') { if (state === 'cardIdle') goBack(true); else step(1); }
+  else if (e.key === 'ArrowLeft') { if (state === 'cardIdle') showPrev(); }      // ← → only walk the card now (the machine's ◀ ▶ are gone)
+  else if (e.key === 'ArrowRight') { if (state === 'cardIdle') goBack(true); }
   else if (e.key === 'Backspace') goBack();
 });
 window.addEventListener('resize', layout);
@@ -778,14 +765,13 @@ async function boot() {
   renderer.compile(scene, camera);
   state = 'gate';
   startBtn.classList.add('hide');
-  prevBtn.classList.add('hide'); nextBtn.classList.add('hide');
   monster.idle();
   if (!HOWTO || qs.has('nointro')) {
-    state = 'ready'; startBtn.classList.remove('hide'); prevBtn.classList.remove('hide'); nextBtn.classList.remove('hide'); startBtn.classList.add('idle');
+    state = 'ready'; startBtn.classList.remove('hide'); startBtn.classList.add('idle');
     if (!qs.has('nointro')) A.bgm(true);           // the music as the page opens (or from the first touch if the browser holds sound)
   } else setTimeout(() => playIntro(), 700);
   requestAnimationFrame((t) => { last = t; frame(t); });
   setTimeout(() => { $('#loading').classList.add('gone'); }, 120);
-  if (DEBUG) Object.assign(window, { WG: { spin, goBack, step, pickLesson, pickWord, playIntro, endIntro, state: () => state, machine, monster, camera, scene, audio: A } });
+  if (DEBUG) Object.assign(window, { WG: { spin, goBack, pickLesson, pickWord, playIntro, endIntro, state: () => state, machine, monster, camera, scene, audio: A } });
 }
 boot();
